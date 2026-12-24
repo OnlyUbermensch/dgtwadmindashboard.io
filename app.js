@@ -1,6 +1,7 @@
 (() => {
   const SESSION_KEY = "dgtwcsbot_admin_session";
   const API_OVERRIDE_KEY = "dgtwcsbot_admin_api_base";
+  const UPDATED_BY_KEY = "dgtwcsbot_kb_updated_by";
   const PROD_HOST = "dgtwcsbot-admindashboard.pages.dev";
   const PROD_API = "https://dgtwcsbot.definitegenuinetw.workers.dev";
   const STAGING_API = "https://dgtwcsbot-staging.definitegenuinetw.workers.dev";
@@ -12,6 +13,8 @@
     "技術步驟詳細",
     "強調老客優惠",
   ];
+  const LICENSE_PRESETS = ["單機版", "移機版", "綁定帳號版", "Office 365 訂閱", "其他"];
+  const DEADLINE_PRESETS = ["發貨後 24 小時內綁定", "發貨後 7 天內啟用", "無啟動期限"];
   const LIST_REFRESH_MS = 15000;
   const CHAT_REFRESH_MS = 10000;
   const SEARCH_DEBOUNCE_MS = 300;
@@ -46,6 +49,21 @@
     loadingCases: false,
     casesReloadQueued: false,
     loadingChat: false,
+    currentView: "inbox",
+    products: [],
+    lookupProducts: [],
+    productCounts: { total: 0, verified: 0, pending: 0 },
+    productStatusFilter: "all",
+    productSearchQuery: "",
+    selectedVariantId: "",
+    selectedProduct: null,
+    productSearchTimer: 0,
+    loadingProducts: false,
+    productsReloadQueued: false,
+    syncingProducts: false,
+    savingProduct: false,
+    kbMobileEditing: false,
+    editorVariantId: "",
   };
 
   const els = {
@@ -110,6 +128,48 @@
     toast: document.getElementById("toast"),
     mobileTabs: Array.from(document.querySelectorAll(".mobile-tab")),
     panels: Array.from(document.querySelectorAll(".panel")),
+    topbarHint: document.getElementById("topbarHint"),
+    viewTabInbox: document.getElementById("viewTabInbox"),
+    viewTabKb: document.getElementById("viewTabKb"),
+    kbPendingBadge: document.getElementById("kbPendingBadge"),
+    inboxView: document.getElementById("inboxView"),
+    kbView: document.getElementById("kbView"),
+    syncProductsBtn: document.getElementById("syncProductsBtn"),
+    addProductBtn: document.getElementById("addProductBtn"),
+    kbProgressText: document.getElementById("kbProgressText"),
+    kbProgressBar: document.getElementById("kbProgressBar"),
+    productStatusFilters: document.getElementById("productStatusFilters"),
+    productSearch: document.getElementById("productSearch"),
+    productCount: document.getElementById("productCount"),
+    productList: document.getElementById("productList"),
+    kbEditorEmpty: document.getElementById("kbEditorEmpty"),
+    kbEditorActive: document.getElementById("kbEditorActive"),
+    kbBackToListBtn: document.getElementById("kbBackToListBtn"),
+    kbEditorTitle: document.getElementById("kbEditorTitle"),
+    kbEditorMeta: document.getElementById("kbEditorMeta"),
+    kbEditorBadges: document.getElementById("kbEditorBadges"),
+    kbProductLink: document.getElementById("kbProductLink"),
+    kbEditorForm: document.getElementById("kbEditorForm"),
+    licenseTypePresets: document.getElementById("licenseTypePresets"),
+    licenseTypeInput: document.getElementById("licenseTypeInput"),
+    deadlinePresets: document.getElementById("deadlinePresets"),
+    deadlineInput: document.getElementById("deadlineInput"),
+    imageVersionInput: document.getElementById("imageVersionInput"),
+    specialNotesInput: document.getElementById("specialNotesInput"),
+    updatedByInput: document.getElementById("updatedByInput"),
+    verifyProductBtn: document.getElementById("verifyProductBtn"),
+    draftProductBtn: document.getElementById("draftProductBtn"),
+    nextPendingBtn: document.getElementById("nextPendingBtn"),
+    addProductModal: document.getElementById("addProductModal"),
+    addProductForm: document.getElementById("addProductForm"),
+    addProductTitleInput: document.getElementById("addProductTitleInput"),
+    addProductVariantInput: document.getElementById("addProductVariantInput"),
+    addProductSkuInput: document.getElementById("addProductSkuInput"),
+    addProductPriceInput: document.getElementById("addProductPriceInput"),
+    addProductStockInput: document.getElementById("addProductStockInput"),
+    addProductError: document.getElementById("addProductError"),
+    addProductCancel: document.getElementById("addProductCancel"),
+    addProductSubmit: document.getElementById("addProductSubmit"),
   };
 
   function sanitizeApiBase(raw) {
@@ -177,6 +237,7 @@
     state.listTimer = window.setInterval(() => {
       loadUsers({ silent: true });
       loadCases({ silent: true });
+      loadProducts({ silent: true, countsOnly: state.currentView !== "kb" });
     }, LIST_REFRESH_MS);
     state.chatTimer = window.setInterval(() => {
       if (state.selectedUserId) loadConversation({ silent: true, preserveScroll: true });
@@ -237,6 +298,7 @@
   function showLogin(message) {
     stopTimers();
     closeCreateCaseModal();
+    closeAddProductModal();
     els.appView.hidden = true;
     els.loginView.hidden = false;
     els.apiBaseInput.value = state.apiBase;
@@ -251,6 +313,7 @@
     els.adminName.textContent = `管理員：${state.adminName}`;
     setLeftMode(state.leftMode);
     setMobilePanel("users");
+    setCurrentView(state.currentView);
     startTimers();
   }
 
@@ -1057,7 +1120,12 @@
   }
 
   async function refreshAll() {
-    await Promise.all([loadUsers(), loadCases()]);
+    if (state.currentView === "kb") {
+      await loadProducts();
+      showToast("已重新整理商品知識庫", "success");
+      return;
+    }
+    await Promise.all([loadUsers(), loadCases(), loadProducts({ silent: true, countsOnly: true })]);
     if (state.selectedUserId) {
       await Promise.all([
         loadConversation({ preserveScroll: true }),
@@ -1104,6 +1172,8 @@
     state.selectedCaseId = "";
     state.selectedCase = null;
     state.messages = [];
+    resetProductState();
+    setCurrentView("inbox");
     showLogin("");
     showToast("已登出", "success");
   }
@@ -1112,12 +1182,534 @@
     const me = await api("/admin/me");
     state.adminName = String(me.name || me.adminName || me.displayName || me.username || "Nicholas");
     showApp();
-    await Promise.all([loadUsers(), loadCases()]);
+    await Promise.all([loadUsers(), loadCases(), loadProducts({ silent: true, countsOnly: true })]);
   }
 
   function setMobilePanel(panel) {
     els.mobileTabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.panel === panel));
     els.panels.forEach((node) => node.classList.toggle("is-mobile-active", node.dataset.panel === panel));
+  }
+
+  function resetProductState() {
+    state.products = [];
+    state.lookupProducts = [];
+    state.productCounts = { total: 0, verified: 0, pending: 0 };
+    state.productStatusFilter = "all";
+    state.productSearchQuery = "";
+    state.selectedVariantId = "";
+    state.selectedProduct = null;
+    state.editorVariantId = "";
+    state.kbMobileEditing = false;
+    if (els.productSearch) els.productSearch.value = "";
+    renderKbBadge();
+  }
+
+  function rememberedUpdatedBy() {
+    try {
+      return String(localStorage.getItem(UPDATED_BY_KEY) || "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  function rememberUpdatedBy(name) {
+    const value = String(name || "").trim();
+    if (!value) return;
+    try {
+      localStorage.setItem(UPDATED_BY_KEY, value);
+    } catch {
+      // Ignore private-mode storage failures.
+    }
+  }
+
+  function normalizeProduct(raw) {
+    const item = raw || {};
+    const status = String(item.status || "pending");
+    return {
+      variant_id: String(item.variant_id || item.variantId || item.id || ""),
+      product_id: String(item.product_id || item.productId || ""),
+      product_title: String(item.product_title || item.productTitle || item.title || ""),
+      variant_title: String(item.variant_title || item.variantTitle || ""),
+      sku: String(item.sku || ""),
+      price: item.price == null ? "" : item.price,
+      inventory_status: item.inventory_status || item.inventoryStatus || "",
+      product_url: String(item.product_url || item.productUrl || ""),
+      license_type: String(item.license_type || item.licenseType || ""),
+      activation_deadline: String(item.activation_deadline || item.activationDeadline || ""),
+      delivery_image_version: String(item.delivery_image_version || item.deliveryImageVersion || ""),
+      special_notes: String(item.special_notes || item.specialNotes || ""),
+      status: status === "verified" ? "verified" : "pending",
+      updated_by: String(item.updated_by || item.updatedBy || ""),
+      synced_at: item.synced_at || item.syncedAt || "",
+      updated_at: item.updated_at || item.updatedAt || "",
+    };
+  }
+
+  function productCountsOf(data, products) {
+    const counts = (data && data.counts) || {};
+    const list = Array.isArray(products) ? products : [];
+    const verified = Number.isFinite(Number(counts.verified))
+      ? Number(counts.verified)
+      : list.filter((item) => item.status === "verified").length;
+    const pending = Number.isFinite(Number(counts.pending))
+      ? Number(counts.pending)
+      : list.filter((item) => item.status !== "verified").length;
+    const total = Number.isFinite(Number(counts.total)) ? Number(counts.total) : verified + pending;
+    return { total, verified, pending };
+  }
+
+  function formatPrice(value) {
+    if (value === "" || value == null) return "";
+    const numeric = Number(String(value).replace(/[^\d.]/g, ""));
+    if (!Number.isFinite(numeric)) return String(value);
+    return `NT$ ${numeric.toLocaleString("zh-TW")}`;
+  }
+
+  function stockMeta(value) {
+    const raw = String(value == null ? "" : value).trim().toLowerCase();
+    if (!raw) return { label: "庫存未知", className: "badge badge-blue" };
+    if (["in_stock", "instock", "available", "in stock", "有庫存", "true"].includes(raw)) {
+      return { label: "有庫存", className: "badge badge-green" };
+    }
+    if (["out_of_stock", "outofstock", "unavailable", "sold_out", "缺貨", "false", "0"].includes(raw)) {
+      return { label: "缺貨", className: "badge badge-red" };
+    }
+    const numeric = Number(raw);
+    if (Number.isFinite(numeric)) {
+      return numeric > 0
+        ? { label: "有庫存", className: "badge badge-green" }
+        : { label: "缺貨", className: "badge badge-red" };
+    }
+    return { label: String(value), className: "badge badge-blue" };
+  }
+
+  function productStatusMeta(status) {
+    if (status === "verified") return { label: "已確認", className: "badge badge-green" };
+    return { label: "待填寫", className: "badge badge-amber" };
+  }
+
+  function variantLabel(item) {
+    const variant = String((item && item.variant_title) || "").trim();
+    if (!variant || variant === "Default Title") return "";
+    return variant;
+  }
+
+  function productDisplayTitle(item) {
+    if (!item) return "未命名規格";
+    return item.product_title || item.sku || item.variant_id || "未命名規格";
+  }
+
+  function renderKbBadge() {
+    const count = Number(state.productCounts.pending || 0);
+    if (!els.kbPendingBadge) return;
+    els.kbPendingBadge.hidden = count <= 0;
+    els.kbPendingBadge.textContent = String(count);
+  }
+
+  function renderKbProgress() {
+    const total = Number(state.productCounts.total || 0);
+    const verified = Number(state.productCounts.verified || 0);
+    els.kbProgressText.textContent = `已確認 ${verified} / ${total} 個規格`;
+    const pct = total > 0 ? Math.round((verified / total) * 100) : 0;
+    els.kbProgressBar.style.width = `${pct}%`;
+    renderKbBadge();
+  }
+
+  function setCurrentView(view) {
+    state.currentView = view === "kb" ? "kb" : "inbox";
+    const kbActive = state.currentView === "kb";
+    els.viewTabInbox.classList.toggle("is-active", !kbActive);
+    els.viewTabKb.classList.toggle("is-active", kbActive);
+    els.viewTabInbox.setAttribute("aria-selected", kbActive ? "false" : "true");
+    els.viewTabKb.setAttribute("aria-selected", kbActive ? "true" : "false");
+    els.inboxView.hidden = kbActive;
+    els.kbView.hidden = !kbActive;
+    els.topbarHint.textContent = kbActive
+      ? "填寫授權、期限與發貨映像"
+      : "專注控制 AI 回覆方式・無人工回覆框";
+    if (kbActive) {
+      closeCreateCaseModal();
+      loadProducts();
+    }
+  }
+
+  function setKbMobileEditing(editing) {
+    state.kbMobileEditing = Boolean(editing);
+    els.kbView.classList.toggle("is-editing", state.kbMobileEditing);
+  }
+
+  function renderPresetChips(container, presets, currentValue, onPick) {
+    clearNode(container);
+    presets.forEach((preset) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `preset-chip${currentValue === preset ? " is-on" : ""}`;
+      chip.textContent = preset;
+      chip.setAttribute("aria-pressed", currentValue === preset ? "true" : "false");
+      chip.addEventListener("click", () => onPick(preset));
+      container.appendChild(chip);
+    });
+  }
+
+  function renderProductList() {
+    clearNode(els.productList);
+    els.productCount.textContent = `${state.products.length} 筆`;
+    Array.from(els.productStatusFilters.querySelectorAll(".status-filter")).forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.status === state.productStatusFilter);
+    });
+    renderKbProgress();
+
+    if (!state.products.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state compact";
+      empty.textContent = state.productSearchQuery
+        ? "找不到符合的規格。"
+        : "目前沒有規格資料。請先從 Shopify 同步商品，或手動新增規格。";
+      els.productList.appendChild(empty);
+      return;
+    }
+
+    state.products.forEach((item) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = `product-row${item.variant_id === state.selectedVariantId ? " is-selected" : ""}`;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", item.variant_id === state.selectedVariantId ? "true" : "false");
+
+      const top = document.createElement("div");
+      top.className = "product-row-top";
+      const title = document.createElement("div");
+      title.className = "product-title";
+      title.textContent = productDisplayTitle(item);
+      const price = document.createElement("span");
+      price.className = "user-time";
+      price.textContent = formatPrice(item.price);
+      top.append(title, price);
+
+      const variant = variantLabel(item);
+      const variantLine = document.createElement("div");
+      variantLine.className = "product-variant";
+      variantLine.textContent = variant || "單一規格";
+
+      const sku = document.createElement("div");
+      sku.className = "product-sku";
+      sku.textContent = item.sku ? `SKU：${item.sku}` : "尚未設定 SKU";
+
+      const badges = document.createElement("div");
+      badges.className = "user-badges";
+      const stock = stockMeta(item.inventory_status);
+      const status = productStatusMeta(item.status);
+      badges.append(makeBadge(stock.label, stock.className), makeBadge(status.label, status.className));
+
+      row.append(top, variantLine, sku, badges);
+
+      const previewBits = [item.license_type, item.activation_deadline].filter(Boolean);
+      if (previewBits.length) {
+        const preview = document.createElement("p");
+        preview.className = "product-preview";
+        preview.textContent = previewBits.join(" ・ ");
+        row.appendChild(preview);
+      }
+
+      row.addEventListener("click", () => selectProduct(item.variant_id));
+      els.productList.appendChild(row);
+    });
+  }
+
+  function refreshLicensePresets() {
+    renderPresetChips(els.licenseTypePresets, LICENSE_PRESETS, els.licenseTypeInput.value, (preset) => {
+      els.licenseTypeInput.value = preset;
+      refreshLicensePresets();
+    });
+  }
+
+  function refreshDeadlinePresets() {
+    renderPresetChips(els.deadlinePresets, DEADLINE_PRESETS, els.deadlineInput.value, (preset) => {
+      els.deadlineInput.value = preset;
+      refreshDeadlinePresets();
+    });
+  }
+
+  function fillEditorForm(item) {
+    els.licenseTypeInput.value = item.license_type || "";
+    els.deadlineInput.value = item.activation_deadline || "";
+    els.imageVersionInput.value = item.delivery_image_version || "";
+    els.specialNotesInput.value = item.special_notes || "";
+    els.updatedByInput.value = item.updated_by || rememberedUpdatedBy();
+    refreshLicensePresets();
+    refreshDeadlinePresets();
+  }
+
+  function renderProductEditor() {
+    const item = state.selectedProduct;
+    if (!item) {
+      els.kbEditorEmpty.hidden = false;
+      els.kbEditorActive.hidden = true;
+      els.nextPendingBtn.hidden = true;
+      state.editorVariantId = "";
+      return;
+    }
+
+    els.kbEditorEmpty.hidden = true;
+    els.kbEditorActive.hidden = false;
+    els.kbEditorTitle.textContent = productDisplayTitle(item);
+    const variant = variantLabel(item);
+    const metaBits = [
+      variant ? `規格：${variant}` : "單一規格",
+      item.sku ? `SKU：${item.sku}` : "",
+      formatPrice(item.price),
+    ].filter(Boolean);
+    els.kbEditorMeta.textContent = metaBits.join(" ・ ");
+
+    clearNode(els.kbEditorBadges);
+    const stock = stockMeta(item.inventory_status);
+    const status = productStatusMeta(item.status);
+    els.kbEditorBadges.append(makeBadge(stock.label, stock.className), makeBadge(status.label, status.className));
+    if (item.updated_by) els.kbEditorBadges.appendChild(makeBadge(`填寫人：${item.updated_by}`, "badge badge-purple"));
+
+    if (item.product_url) {
+      els.kbProductLink.hidden = false;
+      els.kbProductLink.href = item.product_url;
+    } else {
+      els.kbProductLink.hidden = true;
+      els.kbProductLink.removeAttribute("href");
+    }
+
+    const editingSameItem = state.editorVariantId === item.variant_id
+      && els.kbEditorForm.contains(document.activeElement)
+      && !els.kbEditorActive.hidden;
+    if (!editingSameItem) {
+      fillEditorForm(item);
+      state.editorVariantId = item.variant_id;
+      els.kbEditorForm.querySelector(".kb-editor-scroll").scrollTop = 0;
+    }
+  }
+
+  function nextPendingProduct(currentId) {
+    const pool = state.lookupProducts.length ? state.lookupProducts : state.products;
+    const pending = pool.filter((item) => item.status !== "verified" && item.variant_id !== currentId);
+    if (!pending.length) return null;
+    const currentIndex = pool.findIndex((item) => item.variant_id === currentId);
+    if (currentIndex >= 0) {
+      const after = pool.slice(currentIndex + 1).find((item) => item.status !== "verified");
+      if (after) return after;
+    }
+    return pending[0];
+  }
+
+  function selectProduct(variantId) {
+    const item = state.products.find((product) => product.variant_id === variantId)
+      || state.lookupProducts.find((product) => product.variant_id === variantId);
+    if (!item) return;
+    state.selectedVariantId = item.variant_id;
+    state.selectedProduct = item;
+    renderProductList();
+    renderProductEditor();
+    els.nextPendingBtn.hidden = true;
+    setKbMobileEditing(true);
+  }
+
+  function collectEditorPayload(status) {
+    const updatedBy = els.updatedByInput.value.trim() || rememberedUpdatedBy() || "Elva";
+    rememberUpdatedBy(updatedBy);
+    els.updatedByInput.value = updatedBy;
+    return {
+      license_type: els.licenseTypeInput.value.trim(),
+      activation_deadline: els.deadlineInput.value.trim(),
+      delivery_image_version: els.imageVersionInput.value.trim(),
+      special_notes: els.specialNotesInput.value.trim(),
+      updated_by: updatedBy,
+      status,
+    };
+  }
+
+  function syncErrorMessage(error) {
+    const raw = String((error && (error.message || (error.data && (error.data.error || error.data.message)))) || "");
+    if (/read_products/i.test(raw) || /access.?scope/i.test(raw) || error.status === 403) {
+      return "Shopify 同步失敗：目前的 Shopify Token 缺少 read_products 權限，請先補上後再同步。";
+    }
+    return raw || "從 Shopify 同步商品失敗";
+  }
+
+  async function loadProducts({ silent, countsOnly } = {}) {
+    if (state.loadingProducts) {
+      state.productsReloadQueued = true;
+      return;
+    }
+    state.loadingProducts = true;
+    try {
+      const params = new URLSearchParams();
+      params.set("status", countsOnly ? "all" : (state.productStatusFilter || "all"));
+      if (!countsOnly && state.productSearchQuery) params.set("q", state.productSearchQuery);
+      const requests = [api(`/admin/products?${params.toString()}`)];
+      if (!countsOnly && (state.productStatusFilter !== "all" || state.productSearchQuery)) {
+        requests.push(api("/admin/products?status=all"));
+      }
+      const [data, allData] = await Promise.all(requests);
+      const products = unwrapList(data, ["products", "data", "items"]).map(normalizeProduct).filter((item) => item.variant_id);
+      const lookup = allData
+        ? unwrapList(allData, ["products", "data", "items"]).map(normalizeProduct).filter((item) => item.variant_id)
+        : products;
+      if (!countsOnly) state.products = products;
+      state.lookupProducts = lookup;
+      state.productCounts = productCountsOf(allData || data, lookup);
+      if (state.selectedVariantId) {
+        const fresh = lookup.find((item) => item.variant_id === state.selectedVariantId)
+          || products.find((item) => item.variant_id === state.selectedVariantId);
+        if (fresh) state.selectedProduct = fresh;
+      }
+      if (!countsOnly) {
+        renderProductList();
+        renderProductEditor();
+      } else {
+        renderKbBadge();
+      }
+    } catch (error) {
+      if (error.status !== 401 && !silent) showToast(error.message || "商品知識庫載入失敗", "error");
+      if (!silent && !countsOnly) {
+        state.products = [];
+        renderProductList();
+      }
+    } finally {
+      state.loadingProducts = false;
+      if (state.productsReloadQueued) {
+        state.productsReloadQueued = false;
+        loadProducts({ silent: true, countsOnly: state.currentView !== "kb" });
+      }
+    }
+  }
+
+  async function syncProducts() {
+    if (state.syncingProducts) return;
+    state.syncingProducts = true;
+    els.syncProductsBtn.disabled = true;
+    els.syncProductsBtn.classList.add("is-loading");
+    els.syncProductsBtn.querySelector(".btn-label").textContent = "同步中…";
+    els.syncProductsBtn.querySelector(".spinner").hidden = false;
+    try {
+      const data = await api("/admin/products/sync", { method: "POST", body: {} });
+      const synced = Number(data.synced || 0);
+      const created = Number(data.created || 0);
+      const updated = Number(data.updated || 0);
+      if (data.counts) state.productCounts = productCountsOf(data, state.lookupProducts);
+      await loadProducts({ silent: true });
+      showToast(`已同步 ${synced} 筆（新增 ${created}、更新 ${updated}）`, "success");
+    } catch (error) {
+      if (error.status !== 401) showToast(syncErrorMessage(error), "error");
+    } finally {
+      state.syncingProducts = false;
+      els.syncProductsBtn.disabled = false;
+      els.syncProductsBtn.classList.remove("is-loading");
+      els.syncProductsBtn.querySelector(".btn-label").textContent = "從 Shopify 同步商品";
+      els.syncProductsBtn.querySelector(".spinner").hidden = true;
+    }
+  }
+
+  async function saveProduct(status) {
+    if (!state.selectedVariantId || state.savingProduct) return;
+    const payload = collectEditorPayload(status);
+    state.savingProduct = true;
+    els.verifyProductBtn.disabled = true;
+    els.draftProductBtn.disabled = true;
+    try {
+      const data = await api(`/admin/products/${encodeURIComponent(state.selectedVariantId)}`, {
+        method: "PATCH",
+        body: payload,
+      });
+      const saved = normalizeProduct((data && data.product) || Object.assign({}, state.selectedProduct, payload));
+      state.selectedProduct = saved;
+      state.selectedVariantId = saved.variant_id || state.selectedVariantId;
+      await loadProducts({ silent: true });
+      if (status === "verified") {
+        const next = nextPendingProduct(state.selectedVariantId);
+        if (next) {
+          showToast("已儲存並標記已確認，可繼續填寫下一個待填寫規格", "success");
+          els.nextPendingBtn.hidden = false;
+        } else {
+          showToast("已儲存並標記已確認", "success");
+        }
+      } else {
+        showToast("已暫存草稿", "success");
+      }
+      renderProductEditor();
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message || "儲存規格失敗", "error");
+    } finally {
+      state.savingProduct = false;
+      els.verifyProductBtn.disabled = false;
+      els.draftProductBtn.disabled = false;
+    }
+  }
+
+  function jumpToNextPending() {
+    const next = nextPendingProduct(state.selectedVariantId);
+    if (!next) {
+      showToast("目前沒有其他待填寫規格", "success");
+      return;
+    }
+    if (state.productStatusFilter === "verified") {
+      state.productStatusFilter = "pending";
+    }
+    const visible = state.products.find((item) => item.variant_id === next.variant_id);
+    if (!visible && state.productStatusFilter !== "all") {
+      state.productStatusFilter = "pending";
+      loadProducts({ silent: true }).then(() => selectProduct(next.variant_id));
+      return;
+    }
+    selectProduct(next.variant_id);
+  }
+
+  function openAddProductModal() {
+    els.addProductTitleInput.value = "";
+    els.addProductVariantInput.value = "";
+    els.addProductSkuInput.value = "";
+    els.addProductPriceInput.value = "";
+    els.addProductStockInput.value = "in_stock";
+    els.addProductError.hidden = true;
+    els.addProductModal.hidden = false;
+    els.addProductTitleInput.focus();
+  }
+
+  function closeAddProductModal() {
+    if (els.addProductModal) els.addProductModal.hidden = true;
+  }
+
+  async function submitAddProduct(event) {
+    event.preventDefault();
+    const productTitle = els.addProductTitleInput.value.trim();
+    if (!productTitle) {
+      els.addProductError.hidden = false;
+      els.addProductError.textContent = "請填寫商品名稱。";
+      return;
+    }
+    els.addProductSubmit.disabled = true;
+    try {
+      const data = await api("/admin/products", {
+        method: "POST",
+        body: {
+          product_title: productTitle,
+          variant_title: els.addProductVariantInput.value.trim() || undefined,
+          sku: els.addProductSkuInput.value.trim() || undefined,
+          price: els.addProductPriceInput.value.trim() || undefined,
+          inventory_status: els.addProductStockInput.value,
+          status: "pending",
+          updated_by: rememberedUpdatedBy() || "Elva",
+        },
+      });
+      const created = normalizeProduct((data && data.product) || data);
+      closeAddProductModal();
+      state.productStatusFilter = "all";
+      state.productSearchQuery = "";
+      els.productSearch.value = "";
+      await loadProducts({ silent: true });
+      if (created.variant_id) selectProduct(created.variant_id);
+      showToast("已手動新增規格", "success");
+    } catch (error) {
+      els.addProductError.hidden = false;
+      els.addProductError.textContent = error.message || "新增規格失敗";
+    } finally {
+      els.addProductSubmit.disabled = false;
+    }
   }
 
   function bindEvents() {
@@ -1153,6 +1745,11 @@
     els.createCaseModal.addEventListener("click", (event) => {
       if (event.target === els.createCaseModal) closeCreateCaseModal();
     });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      closeCreateCaseModal();
+      closeAddProductModal();
+    });
 
     els.caseStatusFilters.addEventListener("click", (event) => {
       const btn = event.target.closest(".status-filter");
@@ -1180,6 +1777,41 @@
     els.mobileTabs.forEach((tab) => {
       tab.addEventListener("click", () => setMobilePanel(tab.dataset.panel));
     });
+
+    els.viewTabInbox.addEventListener("click", () => setCurrentView("inbox"));
+    els.viewTabKb.addEventListener("click", () => setCurrentView("kb"));
+    els.syncProductsBtn.addEventListener("click", syncProducts);
+    els.addProductBtn.addEventListener("click", openAddProductModal);
+    els.addProductCancel.addEventListener("click", closeAddProductModal);
+    els.addProductForm.addEventListener("submit", submitAddProduct);
+    els.addProductModal.addEventListener("click", (event) => {
+      if (event.target === els.addProductModal) closeAddProductModal();
+    });
+    els.kbBackToListBtn.addEventListener("click", () => setKbMobileEditing(false));
+    els.kbEditorForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveProduct("verified");
+    });
+    els.draftProductBtn.addEventListener("click", () => saveProduct("pending"));
+    els.nextPendingBtn.addEventListener("click", jumpToNextPending);
+    els.licenseTypeInput.addEventListener("input", refreshLicensePresets);
+    els.deadlineInput.addEventListener("input", refreshDeadlinePresets);
+    els.updatedByInput.addEventListener("change", () => rememberUpdatedBy(els.updatedByInput.value));
+
+    els.productStatusFilters.addEventListener("click", (event) => {
+      const btn = event.target.closest(".status-filter");
+      if (!btn) return;
+      state.productStatusFilter = btn.dataset.status || "all";
+      loadProducts();
+    });
+
+    els.productSearch.addEventListener("input", () => {
+      window.clearTimeout(state.productSearchTimer);
+      state.productSearchTimer = window.setTimeout(() => {
+        state.productSearchQuery = els.productSearch.value.trim();
+        loadProducts();
+      }, SEARCH_DEBOUNCE_MS);
+    });
   }
 
   async function boot() {
@@ -1188,6 +1820,8 @@
     bindEvents();
     renderTags();
     setLeftMode("cases");
+    setCurrentView("inbox");
+    els.updatedByInput.placeholder = "Elva";
 
     const saved = sessionStorage.getItem(SESSION_KEY);
     if (saved) {

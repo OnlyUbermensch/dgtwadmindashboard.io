@@ -38,8 +38,15 @@
     <header class="topbar">
       <div class="topbar-brand">
         <h1>DeepSeek AI 客服介入控制台</h1>
-        <span class="pill pill-amber">專注控制 AI 回覆方式・無人工回覆框</span>
+        <span class="pill pill-amber" id="topbarHint">專注控制 AI 回覆方式・無人工回覆框</span>
       </div>
+      <nav class="view-switcher" role="tablist" aria-label="控制台主畫面">
+        <button id="viewTabInbox" class="view-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="inboxView">客服對話與案件</button>
+        <button id="viewTabKb" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="kbView">
+          商品知識庫
+          <span id="kbPendingBadge" class="tab-badge" hidden>0</span>
+        </button>
+      </nav>
       <div class="topbar-actions">
         <span class="pill pill-green" id="securityBadge">已啟用登入保護（Token 不寫在前端）</span>
         <span class="admin-name" id="adminName">管理員</span>
@@ -48,6 +55,7 @@
       </div>
     </header>
 
+    <div id="inboxView" class="inbox-view">
     <nav class="mobile-tabs" aria-label="控制台分頁">
       <button type="button" class="mobile-tab is-active" data-panel="users">客人</button>
       <button type="button" class="mobile-tab" data-panel="chat">對話</button>
@@ -189,6 +197,109 @@
         </div>
       </section>
     </main>
+    </div>
+
+    <section id="kbView" class="kb-view" hidden>
+      <div class="kb-toolbar">
+        <div class="kb-toolbar-main">
+          <div>
+            <h2>商品規格知識庫</h2>
+            <p class="panel-sub">同步 Shopify 規格後，請填寫授權類型、啟動期限與實際發貨映像，讓 LINE AI 不再猜測。</p>
+          </div>
+          <div class="kb-toolbar-actions">
+            <button id="syncProductsBtn" class="btn btn-primary" type="button">
+              <span class="btn-label">從 Shopify 同步商品</span>
+              <span class="spinner" hidden aria-hidden="true"></span>
+            </button>
+            <button id="addProductBtn" class="btn btn-secondary" type="button">+ 手動新增規格</button>
+          </div>
+        </div>
+        <div class="kb-toolbar-filters">
+          <div class="kb-progress" aria-live="polite">
+            <span id="kbProgressText" class="count-pill">已確認 0 / 0 個規格</span>
+            <div class="kb-progress-track" aria-hidden="true">
+              <div id="kbProgressBar" class="kb-progress-bar"></div>
+            </div>
+          </div>
+          <div id="productStatusFilters" class="status-filters kb-status-filters" role="group" aria-label="規格狀態篩選">
+            <button type="button" class="status-filter is-active" data-status="all">全部</button>
+            <button type="button" class="status-filter" data-status="pending">待填寫</button>
+            <button type="button" class="status-filter" data-status="verified">已確認</button>
+          </div>
+          <label class="sr-only" for="productSearch">搜尋商品、規格或 SKU</label>
+          <input id="productSearch" class="search-input kb-search" type="search" placeholder="搜尋商品名稱、規格或 SKU..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="kb-workspace">
+        <section class="panel kb-list-panel">
+          <div class="panel-head">
+            <div>
+              <h2>規格列表</h2>
+              <p class="panel-sub">點選一筆即可快速填寫</p>
+            </div>
+            <span id="productCount" class="count-pill">0 筆</span>
+          </div>
+          <div id="productList" class="user-list" role="listbox" aria-label="商品規格列表"></div>
+        </section>
+
+        <section class="panel kb-editor-panel">
+          <div id="kbEditorEmpty" class="empty-state">
+            <h2>Elva 快速編輯</h2>
+            <p>請先從左側選擇一個規格，再填寫授權類型、啟動期限與發貨映像版本。</p>
+          </div>
+          <div id="kbEditorActive" class="kb-editor-active" hidden>
+            <div class="kb-editor-head">
+              <button id="kbBackToListBtn" class="btn btn-secondary kb-back-btn" type="button">← 返回列表</button>
+              <div class="kb-editor-identity">
+                <p class="case-kicker">目前規格</p>
+                <h2 id="kbEditorTitle">—</h2>
+                <p id="kbEditorMeta" class="panel-sub"></p>
+                <div id="kbEditorBadges" class="badge-row"></div>
+              </div>
+              <a id="kbProductLink" class="btn btn-tiny" href="#" target="_blank" rel="noopener noreferrer" hidden>查看商品頁</a>
+            </div>
+            <form id="kbEditorForm" class="kb-editor-form">
+              <div class="kb-editor-scroll">
+                <section class="intervene-block">
+                  <h3>1. 授權類型（license_type）</h3>
+                  <div id="licenseTypePresets" class="preset-chips" role="group" aria-label="授權類型預設"></div>
+                  <label class="sr-only" for="licenseTypeInput">授權類型</label>
+                  <input id="licenseTypeInput" type="text" placeholder="可點上方預設，或自行輸入" autocomplete="off">
+                </section>
+                <section class="intervene-block">
+                  <h3>2. 啟動／綁定期限（activation_deadline）</h3>
+                  <div id="deadlinePresets" class="preset-chips" role="group" aria-label="啟動期限預設"></div>
+                  <label class="sr-only" for="deadlineInput">啟動／綁定期限</label>
+                  <input id="deadlineInput" type="text" placeholder="可點上方預設，或自行輸入期限說明" autocomplete="off">
+                </section>
+                <section class="intervene-block">
+                  <h3>3. 實際發貨映像版本／EDP 說明</h3>
+                  <label class="sr-only" for="imageVersionInput">實際發貨映像版本</label>
+                  <input id="imageVersionInput" type="text" placeholder="例如：Office 2024 ProPlus Retail 映像（EDP 發貨）" autocomplete="off">
+                </section>
+                <section class="intervene-block">
+                  <h3>4. 重要注意事項／禁忌</h3>
+                  <label class="sr-only" for="specialNotesInput">重要注意事項</label>
+                  <textarea id="specialNotesInput" rows="4" placeholder="例如：不可綁微軟帳號、VM 重灌視同移機"></textarea>
+                </section>
+                <section class="intervene-block">
+                  <h3>5. 填寫人</h3>
+                  <label class="sr-only" for="updatedByInput">填寫人</label>
+                  <input id="updatedByInput" type="text" placeholder="Elva" autocomplete="name">
+                  <p class="case-notes-help">會記住上次輸入的名字，方便下次直接儲存。</p>
+                </section>
+              </div>
+              <div class="kb-editor-actions">
+                <button id="verifyProductBtn" class="btn btn-success btn-block" type="submit">儲存並標記已確認</button>
+                <button id="draftProductBtn" class="btn btn-secondary btn-block" type="button">暫存草稿</button>
+                <button id="nextPendingBtn" class="btn btn-primary btn-block" type="button" hidden>前往下一個待填寫規格</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
   </div>
 
   <div id="createCaseModal" class="modal-backdrop" hidden>
@@ -206,6 +317,33 @@
         <div class="modal-actions">
           <button id="createCaseCancel" class="btn btn-secondary" type="button">取消</button>
           <button id="createCaseSubmit" class="btn btn-primary" type="submit">建立案件</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addProductModal" class="modal-backdrop" hidden>
+    <div class="modal-card kb-modal-card" role="dialog" aria-modal="true" aria-labelledby="addProductTitle">
+      <h2 id="addProductTitle">手動新增規格</h2>
+      <p class="panel-sub">用於 Shopify 尚未同步、或需要先建檔的自訂規格。</p>
+      <form id="addProductForm" class="create-case-form">
+        <label for="addProductTitleInput">商品名稱（必填）</label>
+        <input id="addProductTitleInput" type="text" required placeholder="例如：Office 2024 專業增強版" autocomplete="off">
+        <label for="addProductVariantInput">規格名稱（選填）</label>
+        <input id="addProductVariantInput" type="text" placeholder="例如：單機版 / 綁定帳號版" autocomplete="off">
+        <label for="addProductSkuInput">SKU（選填）</label>
+        <input id="addProductSkuInput" type="text" placeholder="SKU" autocomplete="off">
+        <label for="addProductPriceInput">售價（選填）</label>
+        <input id="addProductPriceInput" type="text" placeholder="例如：1290" autocomplete="off">
+        <label for="addProductStockInput">庫存狀態</label>
+        <select id="addProductStockInput">
+          <option value="in_stock">有庫存</option>
+          <option value="out_of_stock">缺貨</option>
+        </select>
+        <p id="addProductError" class="login-error" hidden></p>
+        <div class="modal-actions">
+          <button id="addProductCancel" class="btn btn-secondary" type="button">取消</button>
+          <button id="addProductSubmit" class="btn btn-primary" type="submit">新增規格</button>
         </div>
       </form>
     </div>
