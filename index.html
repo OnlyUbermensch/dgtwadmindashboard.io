@@ -3,132 +3,215 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>客服控制台 - 絕對正版 軟體小舖</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 30px auto; padding: 20px; background-color: #f5f7fa; }
-    h2 { text-align: center; color: #333; margin-bottom: 20px; }
-    .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    label { font-weight: bold; display: block; margin-bottom: 8px; color: #555; }
-    input { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
-    button { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; }
-    .btn-search { background: #3498db; color: white; width: 100%; }
-    .btn-takeover { background: #e74c3c; color: white; padding: 6px 12px; font-size: 14px; }
-    .btn-release { background: #27ae60; color: white; padding: 6px 12px; font-size: 14px; }
-    button:hover { opacity: 0.9; }
-    #status { margin-top: 10px; font-weight: bold; text-align: center; min-height: 20px; }
-    .success { color: #27ae60; } .error { color: #e74c3c; } .info { color: #3498db; }
-    
-    /* 活躍用戶表格 */
-    .user-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    .user-table th, .user-table td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
-    .user-table th { background: #f8f9fa; font-weight: 600; }
-    .user-id { font-family: monospace; font-size: 13px; color: #666; word-break: break-all; }
-    .actions { display: flex; gap: 8px; }
-    .loading { text-align: center; color: #888; padding: 20px; }
-  </style>
+  <meta name="robots" content="noindex, nofollow">
+  <title>DeepSeek AI 客服介入控制台</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231b2433'/><text x='16' y='21' text-anchor='middle' font-size='14' fill='white'>AI</text></svg>">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h2>🤝 客服控制台</h2>
-  
-  <!-- Email 搜尋 -->
-  <div class="card">
-    <label>🔍 方法 A：輸入客戶 Email 查詢</label>
-    <input type="email" id="searchEmail" placeholder="例如：customer@gmail.com">
-    <button class="btn-search" onclick="searchUserId()">查詢用戶</button>
-    <div id="searchResult" style="margin-top:10px;"></div>
+  <div id="loginView" class="login-view" hidden>
+    <div class="login-card">
+      <div class="login-brand">
+        <p class="login-kicker">絕對正版 軟體小舖</p>
+        <h1>DeepSeek AI 客服介入控制台</h1>
+        <p class="login-lead">請輸入管理員密碼以進入控制台。登入憑證只會保存在此瀏覽器分頁的工作階段中。</p>
+      </div>
+      <form id="loginForm" class="login-form" autocomplete="on">
+        <label class="sr-only" for="loginUsername">管理員帳號</label>
+        <input id="loginUsername" class="sr-only" name="username" type="text" autocomplete="username" value="admin" tabindex="-1">
+        <label for="loginPassword">管理員密碼</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="請輸入管理員密碼">
+        <p id="loginError" class="login-error" hidden></p>
+        <button id="loginSubmit" class="btn btn-primary btn-block" type="submit">登入控制台</button>
+      </form>
+      <details class="advanced-box">
+        <summary>進階：API 位址</summary>
+        <label for="apiBaseInput">目前 API Base URL</label>
+        <input id="apiBaseInput" type="url" spellcheck="false" placeholder="https://...">
+        <p class="advanced-help">可用網址參數 <code>?api=</code> 指定。正式站預設連正式 Worker；預覽網址與本機預設連 staging。</p>
+        <button id="apiBaseApply" class="btn btn-secondary" type="button">套用 API 位址</button>
+      </details>
+    </div>
   </div>
 
-  <!-- 近期活躍用戶列表 -->
-  <div class="card">
-    <label>📋 方法 B：近期活躍用戶 (自動追蹤 LINE 暱稱)</label>
-    <div id="recentList" class="loading">載入中...</div>
+  <div id="appView" class="app-view" hidden>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <h1>DeepSeek AI 客服介入控制台</h1>
+        <span class="pill pill-amber">專注控制 AI 回覆方式・無人工回覆框</span>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill pill-green" id="securityBadge">已啟用登入保護（Token 不寫在前端）</span>
+        <span class="admin-name" id="adminName">管理員</span>
+        <button id="refreshBtn" class="btn btn-ghost" type="button">重新整理</button>
+        <button id="logoutBtn" class="btn btn-ghost" type="button">登出</button>
+      </div>
+    </header>
+
+    <nav class="mobile-tabs" aria-label="控制台分頁">
+      <button type="button" class="mobile-tab is-active" data-panel="users">客人</button>
+      <button type="button" class="mobile-tab" data-panel="chat">對話</button>
+      <button type="button" class="mobile-tab" data-panel="intervene">介入 AI</button>
+    </nav>
+
+    <main class="workspace">
+      <section class="panel panel-users" data-panel="users">
+        <div class="left-mode-tabs" role="tablist" aria-label="左側列表模式">
+          <button id="leftTabCases" class="left-mode-tab is-active" type="button" role="tab" aria-selected="true">
+            待處理案件
+            <span id="caseOpenBadge" class="tab-badge" hidden>0</span>
+          </button>
+          <button id="leftTabUsers" class="left-mode-tab" type="button" role="tab" aria-selected="false">全部客人</button>
+        </div>
+
+        <div id="casesPane" class="left-pane">
+          <div class="panel-head">
+            <div>
+              <h2>待處理案件</h2>
+              <p class="panel-sub">交接摘要與跟進狀態</p>
+            </div>
+            <span id="caseCount" class="count-pill">0 件</span>
+          </div>
+          <div id="caseStatusFilters" class="status-filters" role="group" aria-label="案件狀態篩選">
+            <button type="button" class="status-filter" data-status="open">待接手</button>
+            <button type="button" class="status-filter" data-status="in_progress">處理中</button>
+            <button type="button" class="status-filter" data-status="resolved">已結案</button>
+            <button type="button" class="status-filter is-active" data-status="all">全部</button>
+          </div>
+          <label class="sr-only" for="caseSearch">搜尋案件</label>
+          <input id="caseSearch" class="search-input" type="search" placeholder="搜尋案件、訂單或客人..." autocomplete="off">
+          <div id="caseList" class="user-list" role="listbox" aria-label="案件列表"></div>
+        </div>
+
+        <div id="usersPane" class="left-pane" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>客人列表</h2>
+              <p class="panel-sub">每列一位客人</p>
+            </div>
+            <span id="userCount" class="count-pill">0 位</span>
+          </div>
+          <label class="sr-only" for="userSearch">搜尋客人</label>
+          <input id="userSearch" class="search-input" type="search" placeholder="搜尋客人暱稱或 Email..." autocomplete="off">
+          <div id="userList" class="user-list" role="listbox" aria-label="客人列表"></div>
+        </div>
+      </section>
+
+      <section class="panel panel-chat" data-panel="chat">
+        <div id="chatEmpty" class="empty-state">
+          <h2>完整對話監看</h2>
+          <p>請先從左側選擇一位客人。此畫面只監看對話，沒有人工回覆輸入框。</p>
+        </div>
+        <div id="chatActive" class="chat-active" hidden>
+          <div class="chat-head">
+            <div class="chat-identity">
+              <h2 id="chatDisplayName">—</h2>
+              <p id="chatEmail" class="chat-email">尚未綁定 Email</p>
+              <div class="badge-row" id="chatBadges"></div>
+            </div>
+            <div class="chat-head-actions">
+              <span class="hint">純監看與調控介面</span>
+              <button id="createCaseBtn" class="btn btn-secondary" type="button">+ 建立案件</button>
+              <button id="takeoverBtn" class="btn btn-danger" type="button">暫停 AI（改用手機 LINE 回）</button>
+            </div>
+          </div>
+          <div id="messageFeed" class="message-feed" aria-live="polite"></div>
+          <p class="chat-footer-note">真人回覆分流：需要親自回覆時，按右上「暫停 AI」後直接使用手機 LINE 官方帳號 App 回覆（免費、不扣 Push 額度）。</p>
+        </div>
+      </section>
+
+      <section class="panel panel-intervene" data-panel="intervene">
+        <div class="intervene-head">
+          <h2>介入 DeepSeek AI 回覆方式</h2>
+          <span class="pill pill-amber">核心功能・即時生效</span>
+        </div>
+        <p class="intervene-lead">針對目前客人與當下情境隨時微調 AI 腦中的指示，改完下一則回覆馬上照辦，不影響其他客人。</p>
+        <div id="interveneEmpty" class="empty-state compact">
+          <p>請先選擇一位客人，再調整這位客人的 AI 回覆方式。</p>
+        </div>
+        <div id="interveneActive" hidden>
+          <div class="intervene-scroll">
+            <div id="caseFollowup" class="case-followup" hidden>
+              <div class="case-followup-head">
+                <div class="case-followup-title">
+                  <p class="case-kicker">案件跟進</p>
+                  <div class="case-id-row">
+                    <code id="activeCaseId" class="case-id">CS-</code>
+                    <button id="copyCaseIdBtn" class="btn btn-tiny" type="button">複製</button>
+                  </div>
+                </div>
+                <div id="activeCaseBadges" class="badge-row"></div>
+              </div>
+              <div class="case-summary-box">
+                <p class="case-summary-label">AI 交接摘要</p>
+                <p id="activeCaseSummary" class="case-summary-text"></p>
+              </div>
+              <label for="caseNotes">內部交接備註</label>
+              <textarea id="caseNotes" rows="2" placeholder="寫下接手進度、已回覆重點或待確認事項"></textarea>
+              <p class="case-notes-help">僅客服內部可見，不會發給客人</p>
+              <button id="saveCaseNotesBtn" class="btn btn-secondary btn-block" type="button">儲存備註</button>
+              <div id="caseStatusActions" class="case-status-actions"></div>
+              <label id="releaseAiWrap" class="release-ai-wrap" hidden>
+                <input id="releaseAiOnResolve" type="checkbox" checked>
+                結案同時恢復 AI
+              </label>
+            </div>
+            <section class="intervene-block">
+              <h3>1. 快速語氣／情境標籤（可隨時切換）</h3>
+              <div id="tagChips" class="tag-chips"></div>
+            </section>
+            <section class="intervene-block">
+              <div class="block-title-row">
+                <h3>2. 即時指示 DeepSeek 怎麼回這位客人</h3>
+                <span class="hint">非固定話術・自由輸入</span>
+              </div>
+              <label class="sr-only" for="instructionText">即時指示 DeepSeek 怎麼回這位客人</label>
+              <textarea id="instructionText" rows="4" placeholder="請輸入要給 DeepSeek 的即時指示，例如先安撫、再給步驟。"></textarea>
+              <div class="example-box">
+                <p>DeepSeek 接下來這樣回他：</p>
+                <ul>
+                  <li>語氣更正式，先致歉安撫</li>
+                  <li>控制在 3 句以內、簡短好讀</li>
+                  <li>請他傳截圖並承諾確認後免費補發一組</li>
+                  <li>順帶提一下本週回購享 95 折促銷</li>
+                </ul>
+              </div>
+            </section>
+            <div id="instructionStatus" class="status-banner is-idle">
+              <strong>已即時套用於「尚未選擇客人」</strong>
+              <p>儲存後直接附加到這位客人的 DeepSeek 系統提示中，下一則自動回覆立刻生效；其他客人的 AI 維持預設行為。</p>
+            </div>
+          </div>
+          <div class="intervene-actions">
+            <button id="saveInstructionBtn" class="btn btn-success btn-block" type="button">儲存並立即套用給此客人</button>
+            <button id="clearInstructionBtn" class="btn btn-secondary btn-block" type="button">清除自訂，恢復店舖預設 AI 風格</button>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
-  
-  <div id="status"></div>
 
-  <script>
-    const WORKER_URL = 'https://dgtwcsbot.definitegenuinetw.workers.dev';
-    // ✅ 已更新為您的 Token
-    const ADMIN_TOKEN = 'api_Ybxv9qnXbupilSW66qxTG9SktjFPOIlQ3aX52R3yus4BbZ0r'; 
+  <div id="createCaseModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="createCaseTitle">
+      <h2 id="createCaseTitle">建立案件</h2>
+      <p id="createCaseCustomer" class="panel-sub">目前客人</p>
+      <form id="createCaseForm" class="create-case-form">
+        <label for="createCaseOrder">訂單編號（選填）</label>
+        <input id="createCaseOrder" type="text" placeholder="#TW000123" autocomplete="off">
+        <label for="createCaseProduct">商品名稱（選填）</label>
+        <input id="createCaseProduct" type="text" placeholder="商品名稱" autocomplete="off">
+        <label for="createCaseSummary">案件摘要（必填）</label>
+        <textarea id="createCaseSummary" rows="4" required placeholder="簡述客人問題與需要接手的原因"></textarea>
+        <p id="createCaseError" class="login-error" hidden></p>
+        <div class="modal-actions">
+          <button id="createCaseCancel" class="btn btn-secondary" type="button">取消</button>
+          <button id="createCaseSubmit" class="btn btn-primary" type="submit">建立案件</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    async function searchUserId() {
-      const email = document.getElementById('searchEmail').value.trim();
-      const resEl = document.getElementById('searchResult');
-      if (!email.includes('@')) { resEl.innerHTML = '<span class="error">❌ 請輸入有效 Email</span>'; return; }
-      
-      resEl.innerHTML = '<span class="info">🔍 查詢中...</span>';
-      try {
-        const res = await fetch(`${WORKER_URL}/admin/search`, {
-          method: 'POST', headers: { 'Content-Type':'application/json', 'X-Admin-Token': ADMIN_TOKEN },
-          body: JSON.stringify({ email })
-        });
-        const data = await res.json();
-        if (data.success && data.userId) {
-          resEl.innerHTML = `✅ 找到用戶: <span class="user-id">${data.userId}</span> 
-            <div class="actions" style="margin-top:8px;">
-              <button class="btn-takeover" onclick="executeAction('takeover','${data.userId}')">🔒 接管</button>
-              <button class="btn-release" onclick="executeAction('release','${data.userId}')">🔓 釋放</button>
-            </div>`;
-        } else {
-          resEl.innerHTML = '<span class="error">❌ 找不到該 Email 綁定紀錄</span>';
-        }
-      } catch(e) { resEl.innerHTML = '<span class="error">❌ 查詢失敗</span>'; }
-    }
-
-    async function loadRecentUsers() {
-      const listEl = document.getElementById('recentList');
-      try {
-        const res = await fetch(`${WORKER_URL}/admin/recent`, {
-          method: 'POST', headers: { 'Content-Type':'application/json', 'X-Admin-Token': ADMIN_TOKEN },
-          body: JSON.stringify({})
-        });
-        const data = await res.json();
-        if (data.success && data.users.length > 0) {
-          let html = `<table class="user-table"><thead><tr><th>暱稱</th><th>userId</th><th>綁定信箱</th><th>操作</th></tr></thead><tbody>`;
-          data.users.forEach(u => {
-            const time = new Date(u.lastActive).toLocaleString('zh-TW');
-            html += `<tr>
-              <td>${u.displayName}</td>
-              <td class="user-id">${u.userId}</td>
-              <td>${u.email || '-'}</td>
-              <td class="actions">
-                <button class="btn-takeover" onclick="executeAction('takeover','${u.userId}')">接管</button>
-                <button class="btn-release" onclick="executeAction('release','${u.userId}')">釋放</button>
-              </td>
-            </tr>`;
-          });
-          html += `</tbody></table>`;
-          listEl.innerHTML = html;
-        } else {
-          listEl.innerHTML = '<span style="color:#888;">暫無活躍用戶紀錄</span>';
-        }
-      } catch(e) { listEl.innerHTML = '<span class="error">載入失敗</span>'; }
-    }
-
-    async function executeAction(action, userId) {
-      const statusEl = document.getElementById('status');
-      statusEl.textContent = action === 'takeover' ? '🔒 執行接管中...' : '🔓 執行釋放中...';
-      statusEl.className = 'info';
-      try {
-        const res = await fetch(`${WORKER_URL}/admin/${action}`, {
-          method: 'POST', headers: { 'Content-Type':'application/json', 'X-Admin-Token': ADMIN_TOKEN },
-          body: JSON.stringify({ targetUserId: userId })
-        });
-        const result = await res.json();
-        if (result.success) {
-          statusEl.textContent = `✅ ${action==='takeover'?'已接管 (AI 靜音)':'已釋放 (AI 恢復)'} | ${userId.substring(0,8)}...`;
-          statusEl.className = 'success';
-          loadRecentUsers(); // 刷新列表
-        } else {
-          statusEl.textContent = '❌ 操作失敗'; statusEl.className = 'error';
-        }
-      } catch(e) { statusEl.textContent = '❌ 網路錯誤'; statusEl.className = 'error'; }
-    }
-
-    // 初始載入活躍用戶列表
-    loadRecentUsers();
-    // 每 30 秒自動刷新列表
-    setInterval(loadRecentUsers, 30000);
-  </script>
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
 </body>
 </html>
