@@ -56,16 +56,45 @@
 
     <main class="workspace">
       <section class="panel panel-users" data-panel="users">
-        <div class="panel-head">
-          <div>
-            <h2>客人列表</h2>
-            <p class="panel-sub">每列一位客人</p>
-          </div>
-          <span id="userCount" class="count-pill">0 位</span>
+        <div class="left-mode-tabs" role="tablist" aria-label="左側列表模式">
+          <button id="leftTabCases" class="left-mode-tab is-active" type="button" role="tab" aria-selected="true">
+            待處理案件
+            <span id="caseOpenBadge" class="tab-badge" hidden>0</span>
+          </button>
+          <button id="leftTabUsers" class="left-mode-tab" type="button" role="tab" aria-selected="false">全部客人</button>
         </div>
-        <label class="sr-only" for="userSearch">搜尋客人</label>
-        <input id="userSearch" class="search-input" type="search" placeholder="搜尋客人暱稱或 Email..." autocomplete="off">
-        <div id="userList" class="user-list" role="listbox" aria-label="客人列表"></div>
+
+        <div id="casesPane" class="left-pane">
+          <div class="panel-head">
+            <div>
+              <h2>待處理案件</h2>
+              <p class="panel-sub">交接摘要與跟進狀態</p>
+            </div>
+            <span id="caseCount" class="count-pill">0 件</span>
+          </div>
+          <div id="caseStatusFilters" class="status-filters" role="group" aria-label="案件狀態篩選">
+            <button type="button" class="status-filter" data-status="open">待接手</button>
+            <button type="button" class="status-filter" data-status="in_progress">處理中</button>
+            <button type="button" class="status-filter" data-status="resolved">已結案</button>
+            <button type="button" class="status-filter is-active" data-status="all">全部</button>
+          </div>
+          <label class="sr-only" for="caseSearch">搜尋案件</label>
+          <input id="caseSearch" class="search-input" type="search" placeholder="搜尋案件、訂單或客人..." autocomplete="off">
+          <div id="caseList" class="user-list" role="listbox" aria-label="案件列表"></div>
+        </div>
+
+        <div id="usersPane" class="left-pane" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>客人列表</h2>
+              <p class="panel-sub">每列一位客人</p>
+            </div>
+            <span id="userCount" class="count-pill">0 位</span>
+          </div>
+          <label class="sr-only" for="userSearch">搜尋客人</label>
+          <input id="userSearch" class="search-input" type="search" placeholder="搜尋客人暱稱或 Email..." autocomplete="off">
+          <div id="userList" class="user-list" role="listbox" aria-label="客人列表"></div>
+        </div>
       </section>
 
       <section class="panel panel-chat" data-panel="chat">
@@ -82,6 +111,7 @@
             </div>
             <div class="chat-head-actions">
               <span class="hint">純監看與調控介面</span>
+              <button id="createCaseBtn" class="btn btn-secondary" type="button">+ 建立案件</button>
               <button id="takeoverBtn" class="btn btn-danger" type="button">暫停 AI（改用手機 LINE 回）</button>
             </div>
           </div>
@@ -101,6 +131,31 @@
         </div>
         <div id="interveneActive" hidden>
           <div class="intervene-scroll">
+            <div id="caseFollowup" class="case-followup" hidden>
+              <div class="case-followup-head">
+                <div class="case-followup-title">
+                  <p class="case-kicker">案件跟進</p>
+                  <div class="case-id-row">
+                    <code id="activeCaseId" class="case-id">CS-</code>
+                    <button id="copyCaseIdBtn" class="btn btn-tiny" type="button">複製</button>
+                  </div>
+                </div>
+                <div id="activeCaseBadges" class="badge-row"></div>
+              </div>
+              <div class="case-summary-box">
+                <p class="case-summary-label">AI 交接摘要</p>
+                <p id="activeCaseSummary" class="case-summary-text"></p>
+              </div>
+              <label for="caseNotes">內部交接備註</label>
+              <textarea id="caseNotes" rows="2" placeholder="寫下接手進度、已回覆重點或待確認事項"></textarea>
+              <p class="case-notes-help">僅客服內部可見，不會發給客人</p>
+              <button id="saveCaseNotesBtn" class="btn btn-secondary btn-block" type="button">儲存備註</button>
+              <div id="caseStatusActions" class="case-status-actions"></div>
+              <label id="releaseAiWrap" class="release-ai-wrap" hidden>
+                <input id="releaseAiOnResolve" type="checkbox" checked>
+                結案同時恢復 AI
+              </label>
+            </div>
             <section class="intervene-block">
               <h3>1. 快速語氣／情境標籤（可隨時切換）</h3>
               <div id="tagChips" class="tag-chips"></div>
@@ -134,6 +189,26 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <div id="createCaseModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="createCaseTitle">
+      <h2 id="createCaseTitle">建立案件</h2>
+      <p id="createCaseCustomer" class="panel-sub">目前客人</p>
+      <form id="createCaseForm" class="create-case-form">
+        <label for="createCaseOrder">訂單編號（選填）</label>
+        <input id="createCaseOrder" type="text" placeholder="#TW000123" autocomplete="off">
+        <label for="createCaseProduct">商品名稱（選填）</label>
+        <input id="createCaseProduct" type="text" placeholder="商品名稱" autocomplete="off">
+        <label for="createCaseSummary">案件摘要（必填）</label>
+        <textarea id="createCaseSummary" rows="4" required placeholder="簡述客人問題與需要接手的原因"></textarea>
+        <p id="createCaseError" class="login-error" hidden></p>
+        <div class="modal-actions">
+          <button id="createCaseCancel" class="btn btn-secondary" type="button">取消</button>
+          <button id="createCaseSubmit" class="btn btn-primary" type="submit">建立案件</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
