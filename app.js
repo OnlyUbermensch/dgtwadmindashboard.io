@@ -1,9 +1,29 @@
 (() => {
   const SESSION_KEY = "dgtwcsbot_admin_session";
+  const USER_KEY = "dgtwcsbot_admin_user";
   const API_OVERRIDE_KEY = "dgtwcsbot_admin_api_base";
+  const UPDATED_BY_KEY = "dgtwcsbot_kb_updated_by";
   const PROD_HOST = "dgtwcsbot-admindashboard.pages.dev";
+  const PREVIEW_HOST = "phase2a-preview.dgtwcsbot-admindashboard.pages.dev";
   const PROD_API = "https://dgtwcsbot.definitegenuinetw.workers.dev";
   const STAGING_API = "https://dgtwcsbot-staging.definitegenuinetw.workers.dev";
+  const PERMISSIONS = ["chat", "products", "rules", "users", "analytics"];
+  const RULE_CATEGORIES = {
+    contact: "客服管道",
+    policy: "店鋪政策",
+    prohibition: "禁忌紅線",
+    faq: "常見問答",
+    global_rule: "全域規則",
+  };
+  const RULE_SOURCES = {
+    manual: "手動建立",
+    promoted: "單客升級",
+    user_promote: "單客升級",
+    correction: "對話糾正",
+    conversation_correction: "對話糾正",
+    system: "系統預設",
+    default: "系統預設",
+  };
   const TONE_TAGS = [
     "更正式禮貌",
     "更簡短直接",
@@ -12,6 +32,8 @@
     "技術步驟詳細",
     "強調老客優惠",
   ];
+  const LICENSE_PRESETS = ["單機版", "移機版", "綁定帳號版", "Office 365 訂閱", "其他"];
+  const DEADLINE_PRESETS = ["發貨後 24 小時內綁定", "發貨後 7 天內啟用", "無啟動期限"];
   const LIST_REFRESH_MS = 15000;
   const CHAT_REFRESH_MS = 10000;
   const SEARCH_DEBOUNCE_MS = 300;
@@ -20,6 +42,17 @@
     apiBase: "",
     token: "",
     adminName: "管理員",
+    user: null,
+    loginMode: "password",
+    lineUsage: { push_count: 0, monthly_limit: 200 },
+    rules: [],
+    ruleCategoryFilter: "all",
+    editingRuleId: "",
+    accounts: [],
+    editingAccountId: "",
+    userInstructions: [],
+    instructionId: "",
+    correctionMessage: null,
     users: [],
     cases: [],
     lookupCases: [],
@@ -46,15 +79,82 @@
     loadingCases: false,
     casesReloadQueued: false,
     loadingChat: false,
+    currentView: "inbox",
+    products: [],
+    lookupProducts: [],
+    productCounts: { total: 0, verified: 0, pending: 0 },
+    productStatusFilter: "all",
+    productSearchQuery: "",
+    selectedVariantId: "",
+    selectedProduct: null,
+    productSearchTimer: 0,
+    loadingProducts: false,
+    productsReloadQueued: false,
+    syncingProducts: false,
+    savingProduct: false,
+    kbMobileEditing: false,
+    editorVariantId: "",
   };
 
   const els = {
     loginView: document.getElementById("loginView"),
     appView: document.getElementById("appView"),
     loginForm: document.getElementById("loginForm"),
+    loginUsername: document.getElementById("loginUsername"),
     loginPassword: document.getElementById("loginPassword"),
     loginError: document.getElementById("loginError"),
     loginSubmit: document.getElementById("loginSubmit"),
+    loginTabPassword: document.getElementById("loginTabPassword"),
+    loginTabToken: document.getElementById("loginTabToken"),
+    tokenLoginForm: document.getElementById("tokenLoginForm"),
+    loginToken: document.getElementById("loginToken"),
+    tokenLoginError: document.getElementById("tokenLoginError"),
+    tokenLoginSubmit: document.getElementById("tokenLoginSubmit"),
+    lineUsageBadge: document.getElementById("lineUsageBadge"),
+    viewTabRules: document.getElementById("viewTabRules"),
+    viewTabAccounts: document.getElementById("viewTabAccounts"),
+    rulesView: document.getElementById("rulesView"),
+    accountsView: document.getElementById("accountsView"),
+    userInstructionList: document.getElementById("userInstructionList"),
+    addRuleBtn: document.getElementById("addRuleBtn"),
+    ruleCategoryFilters: document.getElementById("ruleCategoryFilters"),
+    ruleCount: document.getElementById("ruleCount"),
+    ruleList: document.getElementById("ruleList"),
+    addAccountBtn: document.getElementById("addAccountBtn"),
+    accountCount: document.getElementById("accountCount"),
+    accountList: document.getElementById("accountList"),
+    ruleModal: document.getElementById("ruleModal"),
+    ruleModalTitle: document.getElementById("ruleModalTitle"),
+    ruleForm: document.getElementById("ruleForm"),
+    ruleTitleInput: document.getElementById("ruleTitleInput"),
+    ruleCategoryInput: document.getElementById("ruleCategoryInput"),
+    ruleContentInput: document.getElementById("ruleContentInput"),
+    ruleActiveInput: document.getElementById("ruleActiveInput"),
+    ruleFormError: document.getElementById("ruleFormError"),
+    ruleCancelBtn: document.getElementById("ruleCancelBtn"),
+    ruleSubmitBtn: document.getElementById("ruleSubmitBtn"),
+    correctionModal: document.getElementById("correctionModal"),
+    correctionOriginal: document.getElementById("correctionOriginal"),
+    correctionForm: document.getElementById("correctionForm"),
+    correctionGlobalFields: document.getElementById("correctionGlobalFields"),
+    correctionTitleInput: document.getElementById("correctionTitleInput"),
+    correctionCategoryInput: document.getElementById("correctionCategoryInput"),
+    correctionTextInput: document.getElementById("correctionTextInput"),
+    correctionError: document.getElementById("correctionError"),
+    correctionCancelBtn: document.getElementById("correctionCancelBtn"),
+    correctionSubmitBtn: document.getElementById("correctionSubmitBtn"),
+    accountModal: document.getElementById("accountModal"),
+    accountModalTitle: document.getElementById("accountModalTitle"),
+    accountForm: document.getElementById("accountForm"),
+    accountUsernameInput: document.getElementById("accountUsernameInput"),
+    accountDisplayNameInput: document.getElementById("accountDisplayNameInput"),
+    accountPasswordInput: document.getElementById("accountPasswordInput"),
+    accountPasswordLabel: document.getElementById("accountPasswordLabel"),
+    accountRoleInput: document.getElementById("accountRoleInput"),
+    accountActiveInput: document.getElementById("accountActiveInput"),
+    accountFormError: document.getElementById("accountFormError"),
+    accountCancelBtn: document.getElementById("accountCancelBtn"),
+    accountSubmitBtn: document.getElementById("accountSubmitBtn"),
     apiBaseInput: document.getElementById("apiBaseInput"),
     apiBaseApply: document.getElementById("apiBaseApply"),
     adminName: document.getElementById("adminName"),
@@ -110,6 +210,48 @@
     toast: document.getElementById("toast"),
     mobileTabs: Array.from(document.querySelectorAll(".mobile-tab")),
     panels: Array.from(document.querySelectorAll(".panel")),
+    topbarHint: document.getElementById("topbarHint"),
+    viewTabInbox: document.getElementById("viewTabInbox"),
+    viewTabKb: document.getElementById("viewTabKb"),
+    kbPendingBadge: document.getElementById("kbPendingBadge"),
+    inboxView: document.getElementById("inboxView"),
+    kbView: document.getElementById("kbView"),
+    syncProductsBtn: document.getElementById("syncProductsBtn"),
+    addProductBtn: document.getElementById("addProductBtn"),
+    kbProgressText: document.getElementById("kbProgressText"),
+    kbProgressBar: document.getElementById("kbProgressBar"),
+    productStatusFilters: document.getElementById("productStatusFilters"),
+    productSearch: document.getElementById("productSearch"),
+    productCount: document.getElementById("productCount"),
+    productList: document.getElementById("productList"),
+    kbEditorEmpty: document.getElementById("kbEditorEmpty"),
+    kbEditorActive: document.getElementById("kbEditorActive"),
+    kbBackToListBtn: document.getElementById("kbBackToListBtn"),
+    kbEditorTitle: document.getElementById("kbEditorTitle"),
+    kbEditorMeta: document.getElementById("kbEditorMeta"),
+    kbEditorBadges: document.getElementById("kbEditorBadges"),
+    kbProductLink: document.getElementById("kbProductLink"),
+    kbEditorForm: document.getElementById("kbEditorForm"),
+    licenseTypePresets: document.getElementById("licenseTypePresets"),
+    licenseTypeInput: document.getElementById("licenseTypeInput"),
+    deadlinePresets: document.getElementById("deadlinePresets"),
+    deadlineInput: document.getElementById("deadlineInput"),
+    imageVersionInput: document.getElementById("imageVersionInput"),
+    specialNotesInput: document.getElementById("specialNotesInput"),
+    updatedByInput: document.getElementById("updatedByInput"),
+    verifyProductBtn: document.getElementById("verifyProductBtn"),
+    draftProductBtn: document.getElementById("draftProductBtn"),
+    nextPendingBtn: document.getElementById("nextPendingBtn"),
+    addProductModal: document.getElementById("addProductModal"),
+    addProductForm: document.getElementById("addProductForm"),
+    addProductTitleInput: document.getElementById("addProductTitleInput"),
+    addProductVariantInput: document.getElementById("addProductVariantInput"),
+    addProductSkuInput: document.getElementById("addProductSkuInput"),
+    addProductPriceInput: document.getElementById("addProductPriceInput"),
+    addProductStockInput: document.getElementById("addProductStockInput"),
+    addProductError: document.getElementById("addProductError"),
+    addProductCancel: document.getElementById("addProductCancel"),
+    addProductSubmit: document.getElementById("addProductSubmit"),
   };
 
   function sanitizeApiBase(raw) {
@@ -125,7 +267,9 @@
   }
 
   function defaultApiBase() {
-    return location.hostname === PROD_HOST ? PROD_API : STAGING_API;
+    if (location.hostname === PROD_HOST) return PROD_API;
+    if (location.hostname === PREVIEW_HOST) return STAGING_API;
+    return STAGING_API;
   }
 
   function resolveApiBase() {
@@ -160,9 +304,60 @@
     els.loginError.textContent = message;
   }
 
+  function persistSession(token, user) {
+    state.token = String(token || "");
+    state.user = user || null;
+    sessionStorage.setItem(SESSION_KEY, state.token);
+    if (user) sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+    else sessionStorage.removeItem(USER_KEY);
+  }
+
   function clearSession() {
     state.token = "";
+    state.user = null;
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(USER_KEY);
+  }
+
+  function isOwnerUser(user) {
+    const src = user || state.user || {};
+    return src.role === "owner" || src.is_master === true || src.isMaster === true;
+  }
+
+  function permissionList(user) {
+    const src = user || state.user;
+    if (!src) return PERMISSIONS.slice();
+    if (isOwnerUser(src)) return PERMISSIONS.slice();
+    const raw = src.permissions;
+    if (Array.isArray(raw)) return raw.map((item) => String(item));
+    if (raw && typeof raw === "object") return PERMISSIONS.filter((key) => raw[key] === true);
+    if (!src.role && !src.permissions) return PERMISSIONS.slice();
+    return [];
+  }
+
+  function hasPermission(permission) {
+    if (!state.user) return true;
+    if (isOwnerUser()) return true;
+    if (permission === "users") return permissionList().includes("users") || state.user.role === "owner";
+    return permissionList().includes(permission);
+  }
+
+  function normalizeAdminUser(raw) {
+    const src = raw || {};
+    const permissions = Array.isArray(src.permissions)
+      ? src.permissions.map((item) => String(item))
+      : permissionList(src);
+    return {
+      id: String(src.id || src.user_id || src.userId || src.username || ""),
+      username: String(src.username || src.name || ""),
+      display_name: String(src.display_name || src.displayName || src.name || src.username || "管理員"),
+      role: String(src.role || (src.is_master || src.isMaster ? "owner" : "admin")),
+      permissions,
+      is_active: src.is_active !== false && src.active !== false,
+      is_master: src.is_master === true || src.isMaster === true,
+    };
   }
 
   function stopTimers() {
@@ -177,6 +372,8 @@
     state.listTimer = window.setInterval(() => {
       loadUsers({ silent: true });
       loadCases({ silent: true });
+      loadProducts({ silent: true, countsOnly: state.currentView !== "kb" });
+      loadLineUsage({ silent: true });
     }, LIST_REFRESH_MS);
     state.chatTimer = window.setInterval(() => {
       if (state.selectedUserId) loadConversation({ silent: true, preserveScroll: true });
@@ -211,7 +408,7 @@
       }
     }
 
-    if (response.status === 401 && options.auth !== false && path !== "/admin/login") {
+    if (response.status === 401 && options.auth !== false && path !== "/admin/login" && path !== "/admin/auth/login") {
       handleUnauthorized();
       const error = new Error("登入已失效，請重新登入。");
       error.status = 401;
@@ -237,20 +434,28 @@
   function showLogin(message) {
     stopTimers();
     closeCreateCaseModal();
+    closeAddProductModal();
+    closeRuleModal();
+    closeCorrectionModal();
+    closeAccountModal();
     els.appView.hidden = true;
     els.loginView.hidden = false;
     els.apiBaseInput.value = state.apiBase;
     setLoginError(message || "");
+    setTokenLoginError("");
     els.loginPassword.value = "";
-    els.loginPassword.focus();
+    els.loginToken.value = "";
+    setLoginMode(state.loginMode);
   }
 
   function showApp() {
     els.loginView.hidden = true;
     els.appView.hidden = false;
-    els.adminName.textContent = `管理員：${state.adminName}`;
+    els.adminName.textContent = `${state.adminName}${state.user && state.user.role ? `（${state.user.role}）` : ""}`;
+    applyPermissionTabs();
     setLeftMode(state.leftMode);
     setMobilePanel("users");
+    setCurrentView(firstAllowedView(state.currentView));
     startTimers();
   }
 
@@ -351,6 +556,7 @@
     const roleRaw = String(msg.role || msg.sender || msg.from || msg.author || "").toLowerCase();
     const isAi = ["assistant", "ai", "bot", "deepseek", "system"].includes(roleRaw) || msg.isAi === true;
     return {
+      id: String(msg.id || msg.message_id || msg.messageId || ""),
       role: isAi ? "assistant" : "user",
       content: String(msg.content || msg.text || msg.message || msg.body || ""),
       timestamp: msg.timestamp || msg.createdAt || msg.time || msg.at,
@@ -364,11 +570,20 @@
     const tags = Array.isArray(src.tags) ? src.tags.map((tag) => String(tag)) : [];
     const instructionText = String(src.instructionText || src.text || src.instruction || "").trim();
     return {
+      id: String(src.id || src.instruction_id || src.instructionId || ""),
+      title: String(src.title || ""),
       tags,
       instructionText,
-      updatedAt: src.updatedAt || src.lastUpdatedAt || src.savedAt || "",
+      updatedAt: src.updatedAt || src.lastUpdatedAt || src.savedAt || src.updated_at || "",
       hasInstruction: src.hasInstruction === true || src.applied === true || tags.length > 0 || Boolean(instructionText),
     };
+  }
+
+  function collectUserInstructions(data) {
+    const list = unwrapList(data, ["instructions", "items"]);
+    if (list.length) return list.map(normalizeInstruction).filter((item) => item.id || item.instructionText);
+    const single = normalizeInstruction(data);
+    return single.hasInstruction || single.id ? [single] : [];
   }
 
   function normalizeCase(raw) {
@@ -657,6 +872,15 @@
 
       wrap.append(meta, bubble);
 
+      if (msg.role === "assistant") {
+        const correctBtn = document.createElement("button");
+        correctBtn.type = "button";
+        correctBtn.className = "msg-correct-btn";
+        correctBtn.textContent = "糾正這則回覆";
+        correctBtn.addEventListener("click", () => openCorrectionModal(msg));
+        wrap.appendChild(correctBtn);
+      }
+
       const time = formatTime(msg.timestamp);
       if (time) {
         const stamp = document.createElement("div");
@@ -723,6 +947,7 @@
     renderMessages(false);
     renderTags();
     renderInstructionStatus();
+    renderUserInstructions();
     els.instructionText.value = state.instructionText;
   }
 
@@ -829,9 +1054,12 @@
       state.instructionText = instruction.instructionText;
       state.instructionUpdatedAt = instruction.updatedAt;
       state.hasInstruction = instruction.hasInstruction;
+      state.instructionId = instruction.id;
+      state.userInstructions = collectUserInstructions(data);
       if (state.selectedUser) state.selectedUser.hasInstruction = instruction.hasInstruction;
       renderTags();
       renderInstructionStatus();
+      renderUserInstructions();
       renderUsers();
       renderChatHeader();
       els.instructionText.value = state.instructionText;
@@ -848,6 +1076,8 @@
     state.messages = [];
     state.tags = [];
     state.instructionText = "";
+    state.instructionId = "";
+    state.userInstructions = [];
     state.hasInstruction = user.hasInstruction;
     const active = findActiveCaseForUser(userId);
     state.selectedCase = active;
@@ -870,6 +1100,8 @@
       state.messages = [];
       state.tags = [];
       state.instructionText = "";
+      state.instructionId = "";
+      state.userInstructions = [];
       state.hasInstruction = user.hasInstruction;
       setLeftMode("cases");
       renderAll();
@@ -896,7 +1128,7 @@
       renderUsers();
       renderChatHeader();
       showToast(paused ? "已恢復 AI 自動回覆" : "已暫停 AI，請改用手機 LINE 回覆", "success");
-      await loadUsers({ silent: true });
+      await Promise.all([loadUsers({ silent: true }), loadLineUsage({ silent: true })]);
     } catch (error) {
       if (error.status !== 401) showToast(error.message || "切換 AI 狀態失敗", "error");
     } finally {
@@ -916,15 +1148,18 @@
         method: "PUT",
         body: payload,
       });
-      const instruction = normalizeInstruction(Object.assign({}, payload, data));
+      const instruction = normalizeInstruction(Object.assign({}, payload, data, data && data.instruction));
       state.tags = instruction.tags.filter((tag) => TONE_TAGS.includes(tag) || payload.tags.includes(tag));
       state.instructionText = instruction.instructionText || payload.instructionText;
       state.instructionUpdatedAt = instruction.updatedAt || Date.now();
       state.hasInstruction = true;
+      state.instructionId = instruction.id || state.instructionId;
+      state.userInstructions = collectUserInstructions(data).length ? collectUserInstructions(data) : [Object.assign({}, instruction, { instructionText: state.instructionText, hasInstruction: true })];
       if (state.selectedUser) state.selectedUser.hasInstruction = true;
       const listed = state.users.find((user) => user.userId === state.selectedUserId);
       if (listed) listed.hasInstruction = true;
       renderAll();
+      renderUserInstructions();
       showToast("已儲存並立即套用給此客人", "success");
     } catch (error) {
       if (error.status !== 401) showToast(error.message || "儲存指示失敗", "error");
@@ -942,10 +1177,13 @@
       state.instructionText = "";
       state.instructionUpdatedAt = "";
       state.hasInstruction = false;
+      state.instructionId = "";
+      state.userInstructions = [];
       if (state.selectedUser) state.selectedUser.hasInstruction = false;
       const listed = state.users.find((user) => user.userId === state.selectedUserId);
       if (listed) listed.hasInstruction = false;
       renderAll();
+      renderUserInstructions();
       showToast("已清除自訂，恢復店舖預設 AI 風格", "success");
     } catch (error) {
       if (error.status !== 401) showToast(error.message || "清除指示失敗", "error");
@@ -1057,7 +1295,23 @@
   }
 
   async function refreshAll() {
-    await Promise.all([loadUsers(), loadCases()]);
+    await loadLineUsage({ silent: true });
+    if (state.currentView === "kb") {
+      await loadProducts();
+      showToast("已重新整理商品知識庫", "success");
+      return;
+    }
+    if (state.currentView === "rules") {
+      await loadStoreRules();
+      showToast("已重新整理店鋪規則", "success");
+      return;
+    }
+    if (state.currentView === "accounts") {
+      await loadAccounts();
+      showToast("已重新整理帳號列表", "success");
+      return;
+    }
+    await Promise.all([loadUsers(), loadCases(), loadProducts({ silent: true, countsOnly: true })]);
     if (state.selectedUserId) {
       await Promise.all([
         loadConversation({ preserveScroll: true }),
@@ -1067,31 +1321,74 @@
     showToast("已重新整理", "success");
   }
 
-  async function login(password) {
+  async function loginWithAuth(body) {
+    try {
+      return await api("/admin/auth/login", {
+        method: "POST",
+        auth: false,
+        body,
+      });
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      if (body.token) {
+        return api("/admin/login", {
+          method: "POST",
+          auth: false,
+          body: { password: body.token },
+        });
+      }
+      return api("/admin/login", {
+        method: "POST",
+        auth: false,
+        body: { username: body.username, password: body.password },
+      });
+    }
+  }
+
+  async function finishLogin(data) {
+    const token = data.token || data.sessionToken || data.accessToken;
+    if (!token) throw new Error("登入成功但未取得工作階段憑證。");
+    persistSession(token, data.user ? normalizeAdminUser(data.user) : null);
+    await enterDashboard();
+  }
+
+  async function login(username, password) {
     setLoginError("");
     els.loginSubmit.disabled = true;
     try {
-      const data = await api("/admin/login", {
-        method: "POST",
-        auth: false,
-        body: { password },
-      });
-      const token = data.token || data.sessionToken || data.accessToken;
-      if (!token) throw new Error("登入成功但未取得工作階段憑證。");
-      state.token = String(token);
-      sessionStorage.setItem(SESSION_KEY, state.token);
-      await enterDashboard();
+      const data = await loginWithAuth({ username, password });
+      await finishLogin(data);
     } catch (error) {
       clearSession();
-      setLoginError(error.status === 401 ? "密碼不正確，請再試一次。" : (error.message || "登入失敗"));
+      setLoginError(error.status === 401 ? "帳號或密碼不正確，請再試一次。" : (error.message || "登入失敗"));
     } finally {
       els.loginSubmit.disabled = false;
     }
   }
 
+  async function loginWithToken(tokenValue) {
+    setTokenLoginError("");
+    els.tokenLoginSubmit.disabled = true;
+    try {
+      const data = await loginWithAuth({ token: tokenValue });
+      await finishLogin(data);
+    } catch (error) {
+      clearSession();
+      setTokenLoginError(error.status === 401 ? "Master Token 不正確，請再試一次。" : (error.message || "登入失敗"));
+    } finally {
+      els.tokenLoginSubmit.disabled = false;
+    }
+  }
+
   async function logout() {
     try {
-      if (state.token) await api("/admin/logout", { method: "POST" });
+      if (state.token) {
+        try {
+          await api("/admin/auth/logout", { method: "POST" });
+        } catch (error) {
+          if (error.status === 404) await api("/admin/logout", { method: "POST" });
+        }
+      }
     } catch {
       // Local session is cleared even if the logout request fails.
     }
@@ -1104,15 +1401,35 @@
     state.selectedCaseId = "";
     state.selectedCase = null;
     state.messages = [];
+    state.userInstructions = [];
+    resetProductState();
+    setCurrentView("inbox");
+    state.loginMode = "password";
     showLogin("");
     showToast("已登出", "success");
   }
 
+  async function fetchCurrentUser() {
+    try {
+      return await api("/admin/auth/me");
+    } catch (error) {
+      if (error.status === 404) return api("/admin/me");
+      throw error;
+    }
+  }
+
   async function enterDashboard() {
-    const me = await api("/admin/me");
-    state.adminName = String(me.name || me.adminName || me.displayName || me.username || "Nicholas");
+    const me = await fetchCurrentUser();
+    const user = normalizeAdminUser((me && me.user) || me);
+    state.user = user;
+    persistSession(state.token, user);
+    state.adminName = String(user.display_name || me.name || me.adminName || me.displayName || me.username || "管理員");
     showApp();
-    await Promise.all([loadUsers(), loadCases()]);
+    const jobs = [loadLineUsage({ silent: true })];
+    if (hasPermission("chat")) jobs.push(loadUsers(), loadCases());
+    if (hasPermission("products")) jobs.push(loadProducts({ silent: true, countsOnly: true }));
+    if (hasPermission("rules")) jobs.push(loadStoreRules({ silent: true }));
+    await Promise.all(jobs);
   }
 
   function setMobilePanel(panel) {
@@ -1120,11 +1437,1107 @@
     els.panels.forEach((node) => node.classList.toggle("is-mobile-active", node.dataset.panel === panel));
   }
 
+  function resetProductState() {
+    state.products = [];
+    state.lookupProducts = [];
+    state.productCounts = { total: 0, verified: 0, pending: 0 };
+    state.productStatusFilter = "all";
+    state.productSearchQuery = "";
+    state.selectedVariantId = "";
+    state.selectedProduct = null;
+    state.editorVariantId = "";
+    state.kbMobileEditing = false;
+    if (els.productSearch) els.productSearch.value = "";
+    renderKbBadge();
+  }
+
+  function rememberedUpdatedBy() {
+    try {
+      return String(localStorage.getItem(UPDATED_BY_KEY) || "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  function rememberUpdatedBy(name) {
+    const value = String(name || "").trim();
+    if (!value) return;
+    try {
+      localStorage.setItem(UPDATED_BY_KEY, value);
+    } catch {
+      // Ignore private-mode storage failures.
+    }
+  }
+
+  function normalizeProduct(raw) {
+    const item = raw || {};
+    const status = String(item.status || "pending");
+    return {
+      variant_id: String(item.variant_id || item.variantId || item.id || ""),
+      product_id: String(item.product_id || item.productId || ""),
+      product_title: String(item.product_title || item.productTitle || item.title || ""),
+      variant_title: String(item.variant_title || item.variantTitle || ""),
+      sku: String(item.sku || ""),
+      price: item.price == null ? "" : item.price,
+      inventory_status: item.inventory_status || item.inventoryStatus || "",
+      product_url: String(item.product_url || item.productUrl || ""),
+      license_type: String(item.license_type || item.licenseType || ""),
+      activation_deadline: String(item.activation_deadline || item.activationDeadline || ""),
+      delivery_image_version: String(item.delivery_image_version || item.deliveryImageVersion || ""),
+      special_notes: String(item.special_notes || item.specialNotes || ""),
+      status: status === "verified" ? "verified" : "pending",
+      updated_by: String(item.updated_by || item.updatedBy || ""),
+      synced_at: item.synced_at || item.syncedAt || "",
+      updated_at: item.updated_at || item.updatedAt || "",
+    };
+  }
+
+  function productCountsOf(data, products) {
+    const counts = (data && data.counts) || {};
+    const list = Array.isArray(products) ? products : [];
+    const verified = Number.isFinite(Number(counts.verified))
+      ? Number(counts.verified)
+      : list.filter((item) => item.status === "verified").length;
+    const pending = Number.isFinite(Number(counts.pending))
+      ? Number(counts.pending)
+      : list.filter((item) => item.status !== "verified").length;
+    const total = Number.isFinite(Number(counts.total)) ? Number(counts.total) : verified + pending;
+    return { total, verified, pending };
+  }
+
+  function formatPrice(value) {
+    if (value === "" || value == null) return "";
+    const numeric = Number(String(value).replace(/[^\d.]/g, ""));
+    if (!Number.isFinite(numeric)) return String(value);
+    return `NT$ ${numeric.toLocaleString("zh-TW")}`;
+  }
+
+  function stockMeta(value) {
+    const raw = String(value == null ? "" : value).trim().toLowerCase();
+    if (!raw) return { label: "庫存未知", className: "badge badge-blue" };
+    if (["in_stock", "instock", "available", "in stock", "有庫存", "true"].includes(raw)) {
+      return { label: "有庫存", className: "badge badge-green" };
+    }
+    if (["out_of_stock", "outofstock", "unavailable", "sold_out", "缺貨", "false", "0"].includes(raw)) {
+      return { label: "缺貨", className: "badge badge-red" };
+    }
+    const numeric = Number(raw);
+    if (Number.isFinite(numeric)) {
+      return numeric > 0
+        ? { label: "有庫存", className: "badge badge-green" }
+        : { label: "缺貨", className: "badge badge-red" };
+    }
+    return { label: String(value), className: "badge badge-blue" };
+  }
+
+  function productStatusMeta(status) {
+    if (status === "verified") return { label: "已確認", className: "badge badge-green" };
+    return { label: "待填寫", className: "badge badge-amber" };
+  }
+
+  function variantLabel(item) {
+    const variant = String((item && item.variant_title) || "").trim();
+    if (!variant || variant === "Default Title") return "";
+    return variant;
+  }
+
+  function productDisplayTitle(item) {
+    if (!item) return "未命名規格";
+    return item.product_title || item.sku || item.variant_id || "未命名規格";
+  }
+
+  function renderKbBadge() {
+    const count = Number(state.productCounts.pending || 0);
+    if (!els.kbPendingBadge) return;
+    els.kbPendingBadge.hidden = count <= 0;
+    els.kbPendingBadge.textContent = String(count);
+  }
+
+  function renderKbProgress() {
+    const total = Number(state.productCounts.total || 0);
+    const verified = Number(state.productCounts.verified || 0);
+    els.kbProgressText.textContent = `已確認 ${verified} / ${total} 個規格`;
+    const pct = total > 0 ? Math.round((verified / total) * 100) : 0;
+    els.kbProgressBar.style.width = `${pct}%`;
+    renderKbBadge();
+  }
+
+  function firstAllowedView(preferred) {
+    const order = [
+      ["inbox", "chat"],
+      ["kb", "products"],
+      ["rules", "rules"],
+      ["accounts", "users"],
+    ];
+    const wanted = order.find((item) => item[0] === preferred);
+    if (wanted && hasPermission(wanted[1])) return preferred;
+    const fallback = order.find((item) => hasPermission(item[1]));
+    return fallback ? fallback[0] : "inbox";
+  }
+
+  function applyPermissionTabs() {
+    const map = [
+      [els.viewTabInbox, "chat"],
+      [els.viewTabKb, "products"],
+      [els.viewTabRules, "rules"],
+      [els.viewTabAccounts, "users"],
+    ];
+    map.forEach(([tab, permission]) => {
+      if (!tab) return;
+      tab.hidden = !hasPermission(permission);
+    });
+  }
+
+  function setCurrentView(view) {
+    const next = firstAllowedView(view);
+    state.currentView = next;
+    const tabs = [
+      [els.viewTabInbox, "inbox"],
+      [els.viewTabKb, "kb"],
+      [els.viewTabRules, "rules"],
+      [els.viewTabAccounts, "accounts"],
+    ];
+    tabs.forEach(([tab, name]) => {
+      if (!tab) return;
+      const active = next === name;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    els.inboxView.hidden = next !== "inbox";
+    els.kbView.hidden = next !== "kb";
+    els.rulesView.hidden = next !== "rules";
+    els.accountsView.hidden = next !== "accounts";
+    const hints = {
+      inbox: "專注控制 AI 回覆方式・無人工回覆框",
+      kb: "填寫授權、期限與發貨映像",
+      rules: "管理全店規則與全域知識",
+      accounts: "管理後台帳號與權限",
+    };
+    els.topbarHint.textContent = hints[next] || hints.inbox;
+    closeCreateCaseModal();
+    if (next === "kb") loadProducts();
+    if (next === "rules") loadStoreRules();
+    if (next === "accounts") loadAccounts();
+  }
+
+  function setKbMobileEditing(editing) {
+    state.kbMobileEditing = Boolean(editing);
+    els.kbView.classList.toggle("is-editing", state.kbMobileEditing);
+  }
+
+  function renderPresetChips(container, presets, currentValue, onPick) {
+    clearNode(container);
+    presets.forEach((preset) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `preset-chip${currentValue === preset ? " is-on" : ""}`;
+      chip.textContent = preset;
+      chip.setAttribute("aria-pressed", currentValue === preset ? "true" : "false");
+      chip.addEventListener("click", () => onPick(preset));
+      container.appendChild(chip);
+    });
+  }
+
+  function renderProductList() {
+    clearNode(els.productList);
+    els.productCount.textContent = `${state.products.length} 筆`;
+    Array.from(els.productStatusFilters.querySelectorAll(".status-filter")).forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.status === state.productStatusFilter);
+    });
+    renderKbProgress();
+
+    if (!state.products.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state compact";
+      empty.textContent = state.productSearchQuery
+        ? "找不到符合的規格。"
+        : "目前沒有規格資料。請先從 Shopify 同步商品，或手動新增規格。";
+      els.productList.appendChild(empty);
+      return;
+    }
+
+    state.products.forEach((item) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = `product-row${item.variant_id === state.selectedVariantId ? " is-selected" : ""}`;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", item.variant_id === state.selectedVariantId ? "true" : "false");
+
+      const top = document.createElement("div");
+      top.className = "product-row-top";
+      const title = document.createElement("div");
+      title.className = "product-title";
+      title.textContent = productDisplayTitle(item);
+      const price = document.createElement("span");
+      price.className = "user-time";
+      price.textContent = formatPrice(item.price);
+      top.append(title, price);
+
+      const variant = variantLabel(item);
+      const variantLine = document.createElement("div");
+      variantLine.className = "product-variant";
+      variantLine.textContent = variant || "單一規格";
+
+      const sku = document.createElement("div");
+      sku.className = "product-sku";
+      sku.textContent = item.sku ? `SKU：${item.sku}` : "尚未設定 SKU";
+
+      const badges = document.createElement("div");
+      badges.className = "user-badges";
+      const stock = stockMeta(item.inventory_status);
+      const status = productStatusMeta(item.status);
+      badges.append(makeBadge(stock.label, stock.className), makeBadge(status.label, status.className));
+
+      row.append(top, variantLine, sku, badges);
+
+      const previewBits = [item.license_type, item.activation_deadline].filter(Boolean);
+      if (previewBits.length) {
+        const preview = document.createElement("p");
+        preview.className = "product-preview";
+        preview.textContent = previewBits.join(" ・ ");
+        row.appendChild(preview);
+      }
+
+      row.addEventListener("click", () => selectProduct(item.variant_id));
+      els.productList.appendChild(row);
+    });
+  }
+
+  function refreshLicensePresets() {
+    renderPresetChips(els.licenseTypePresets, LICENSE_PRESETS, els.licenseTypeInput.value, (preset) => {
+      els.licenseTypeInput.value = preset;
+      refreshLicensePresets();
+    });
+  }
+
+  function refreshDeadlinePresets() {
+    renderPresetChips(els.deadlinePresets, DEADLINE_PRESETS, els.deadlineInput.value, (preset) => {
+      els.deadlineInput.value = preset;
+      refreshDeadlinePresets();
+    });
+  }
+
+  function fillEditorForm(item) {
+    els.licenseTypeInput.value = item.license_type || "";
+    els.deadlineInput.value = item.activation_deadline || "";
+    els.imageVersionInput.value = item.delivery_image_version || "";
+    els.specialNotesInput.value = item.special_notes || "";
+    els.updatedByInput.value = item.updated_by || rememberedUpdatedBy();
+    refreshLicensePresets();
+    refreshDeadlinePresets();
+  }
+
+  function renderProductEditor() {
+    const item = state.selectedProduct;
+    if (!item) {
+      els.kbEditorEmpty.hidden = false;
+      els.kbEditorActive.hidden = true;
+      els.nextPendingBtn.hidden = true;
+      state.editorVariantId = "";
+      return;
+    }
+
+    els.kbEditorEmpty.hidden = true;
+    els.kbEditorActive.hidden = false;
+    els.kbEditorTitle.textContent = productDisplayTitle(item);
+    const variant = variantLabel(item);
+    const metaBits = [
+      variant ? `規格：${variant}` : "單一規格",
+      item.sku ? `SKU：${item.sku}` : "",
+      formatPrice(item.price),
+    ].filter(Boolean);
+    els.kbEditorMeta.textContent = metaBits.join(" ・ ");
+
+    clearNode(els.kbEditorBadges);
+    const stock = stockMeta(item.inventory_status);
+    const status = productStatusMeta(item.status);
+    els.kbEditorBadges.append(makeBadge(stock.label, stock.className), makeBadge(status.label, status.className));
+    if (item.updated_by) els.kbEditorBadges.appendChild(makeBadge(`填寫人：${item.updated_by}`, "badge badge-purple"));
+
+    if (item.product_url) {
+      els.kbProductLink.hidden = false;
+      els.kbProductLink.href = item.product_url;
+    } else {
+      els.kbProductLink.hidden = true;
+      els.kbProductLink.removeAttribute("href");
+    }
+
+    const editingSameItem = state.editorVariantId === item.variant_id
+      && els.kbEditorForm.contains(document.activeElement)
+      && !els.kbEditorActive.hidden;
+    if (!editingSameItem) {
+      fillEditorForm(item);
+      state.editorVariantId = item.variant_id;
+      els.kbEditorForm.querySelector(".kb-editor-scroll").scrollTop = 0;
+    }
+  }
+
+  function nextPendingProduct(currentId) {
+    const pool = state.lookupProducts.length ? state.lookupProducts : state.products;
+    const pending = pool.filter((item) => item.status !== "verified" && item.variant_id !== currentId);
+    if (!pending.length) return null;
+    const currentIndex = pool.findIndex((item) => item.variant_id === currentId);
+    if (currentIndex >= 0) {
+      const after = pool.slice(currentIndex + 1).find((item) => item.status !== "verified");
+      if (after) return after;
+    }
+    return pending[0];
+  }
+
+  function selectProduct(variantId) {
+    const item = state.products.find((product) => product.variant_id === variantId)
+      || state.lookupProducts.find((product) => product.variant_id === variantId);
+    if (!item) return;
+    state.selectedVariantId = item.variant_id;
+    state.selectedProduct = item;
+    renderProductList();
+    renderProductEditor();
+    els.nextPendingBtn.hidden = true;
+    setKbMobileEditing(true);
+  }
+
+  function collectEditorPayload(status) {
+    const updatedBy = els.updatedByInput.value.trim() || rememberedUpdatedBy() || "管理員";
+    rememberUpdatedBy(updatedBy);
+    els.updatedByInput.value = updatedBy;
+    return {
+      license_type: els.licenseTypeInput.value.trim(),
+      activation_deadline: els.deadlineInput.value.trim(),
+      delivery_image_version: els.imageVersionInput.value.trim(),
+      special_notes: els.specialNotesInput.value.trim(),
+      updated_by: updatedBy,
+      status,
+    };
+  }
+
+  function syncErrorMessage(error) {
+    const raw = String((error && (error.message || (error.data && (error.data.error || error.data.message)))) || "");
+    if (/read_products/i.test(raw) || /access.?scope/i.test(raw) || error.status === 403) {
+      return "Shopify 同步失敗：目前的 Shopify Token 缺少 read_products 權限，請先補上後再同步。";
+    }
+    return raw || "從 Shopify 同步商品失敗";
+  }
+
+  async function loadProducts({ silent, countsOnly } = {}) {
+    if (state.loadingProducts) {
+      state.productsReloadQueued = true;
+      return;
+    }
+    state.loadingProducts = true;
+    try {
+      const params = new URLSearchParams();
+      params.set("status", countsOnly ? "all" : (state.productStatusFilter || "all"));
+      if (!countsOnly && state.productSearchQuery) params.set("q", state.productSearchQuery);
+      const requests = [api(`/admin/products?${params.toString()}`)];
+      if (!countsOnly && (state.productStatusFilter !== "all" || state.productSearchQuery)) {
+        requests.push(api("/admin/products?status=all"));
+      }
+      const [data, allData] = await Promise.all(requests);
+      const products = unwrapList(data, ["products", "data", "items"]).map(normalizeProduct).filter((item) => item.variant_id);
+      const lookup = allData
+        ? unwrapList(allData, ["products", "data", "items"]).map(normalizeProduct).filter((item) => item.variant_id)
+        : products;
+      if (!countsOnly) state.products = products;
+      state.lookupProducts = lookup;
+      state.productCounts = productCountsOf(allData || data, lookup);
+      if (state.selectedVariantId) {
+        const fresh = lookup.find((item) => item.variant_id === state.selectedVariantId)
+          || products.find((item) => item.variant_id === state.selectedVariantId);
+        if (fresh) state.selectedProduct = fresh;
+      }
+      if (!countsOnly) {
+        renderProductList();
+        renderProductEditor();
+      } else {
+        renderKbBadge();
+      }
+    } catch (error) {
+      if (error.status !== 401 && !silent) showToast(error.message || "商品知識庫載入失敗", "error");
+      if (!silent && !countsOnly) {
+        state.products = [];
+        renderProductList();
+      }
+    } finally {
+      state.loadingProducts = false;
+      if (state.productsReloadQueued) {
+        state.productsReloadQueued = false;
+        loadProducts({ silent: true, countsOnly: state.currentView !== "kb" });
+      }
+    }
+  }
+
+  async function syncProducts() {
+    if (state.syncingProducts) return;
+    state.syncingProducts = true;
+    els.syncProductsBtn.disabled = true;
+    els.syncProductsBtn.classList.add("is-loading");
+    els.syncProductsBtn.querySelector(".btn-label").textContent = "同步中…";
+    els.syncProductsBtn.querySelector(".spinner").hidden = false;
+    try {
+      const data = await api("/admin/products/sync", { method: "POST", body: {} });
+      const synced = Number(data.synced || 0);
+      const created = Number(data.created || 0);
+      const updated = Number(data.updated || 0);
+      if (data.counts) state.productCounts = productCountsOf(data, state.lookupProducts);
+      await loadProducts({ silent: true });
+      showToast(`已同步 ${synced} 筆（新增 ${created}、更新 ${updated}）`, "success");
+    } catch (error) {
+      if (error.status !== 401) showToast(syncErrorMessage(error), "error");
+    } finally {
+      state.syncingProducts = false;
+      els.syncProductsBtn.disabled = false;
+      els.syncProductsBtn.classList.remove("is-loading");
+      els.syncProductsBtn.querySelector(".btn-label").textContent = "從 Shopify 同步商品";
+      els.syncProductsBtn.querySelector(".spinner").hidden = true;
+    }
+  }
+
+  async function saveProduct(status) {
+    if (!state.selectedVariantId || state.savingProduct) return;
+    const payload = collectEditorPayload(status);
+    state.savingProduct = true;
+    els.verifyProductBtn.disabled = true;
+    els.draftProductBtn.disabled = true;
+    try {
+      const data = await api(`/admin/products/${encodeURIComponent(state.selectedVariantId)}`, {
+        method: "PATCH",
+        body: payload,
+      });
+      const saved = normalizeProduct((data && data.product) || Object.assign({}, state.selectedProduct, payload));
+      state.selectedProduct = saved;
+      state.selectedVariantId = saved.variant_id || state.selectedVariantId;
+      await loadProducts({ silent: true });
+      if (status === "verified") {
+        const next = nextPendingProduct(state.selectedVariantId);
+        if (next) {
+          showToast("已儲存並標記已確認，可繼續填寫下一個待填寫規格", "success");
+          els.nextPendingBtn.hidden = false;
+        } else {
+          showToast("已儲存並標記已確認", "success");
+        }
+      } else {
+        showToast("已暫存草稿", "success");
+      }
+      renderProductEditor();
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message || "儲存規格失敗", "error");
+    } finally {
+      state.savingProduct = false;
+      els.verifyProductBtn.disabled = false;
+      els.draftProductBtn.disabled = false;
+    }
+  }
+
+  function jumpToNextPending() {
+    const next = nextPendingProduct(state.selectedVariantId);
+    if (!next) {
+      showToast("目前沒有其他待填寫規格", "success");
+      return;
+    }
+    if (state.productStatusFilter === "verified") {
+      state.productStatusFilter = "pending";
+    }
+    const visible = state.products.find((item) => item.variant_id === next.variant_id);
+    if (!visible && state.productStatusFilter !== "all") {
+      state.productStatusFilter = "pending";
+      loadProducts({ silent: true }).then(() => selectProduct(next.variant_id));
+      return;
+    }
+    selectProduct(next.variant_id);
+  }
+
+  function openAddProductModal() {
+    els.addProductTitleInput.value = "";
+    els.addProductVariantInput.value = "";
+    els.addProductSkuInput.value = "";
+    els.addProductPriceInput.value = "";
+    els.addProductStockInput.value = "in_stock";
+    els.addProductError.hidden = true;
+    els.addProductModal.hidden = false;
+    els.addProductTitleInput.focus();
+  }
+
+  function closeAddProductModal() {
+    if (els.addProductModal) els.addProductModal.hidden = true;
+  }
+
+  async function submitAddProduct(event) {
+    event.preventDefault();
+    const productTitle = els.addProductTitleInput.value.trim();
+    if (!productTitle) {
+      els.addProductError.hidden = false;
+      els.addProductError.textContent = "請填寫商品名稱。";
+      return;
+    }
+    els.addProductSubmit.disabled = true;
+    try {
+      const data = await api("/admin/products", {
+        method: "POST",
+        body: {
+          product_title: productTitle,
+          variant_title: els.addProductVariantInput.value.trim() || undefined,
+          sku: els.addProductSkuInput.value.trim() || undefined,
+          price: els.addProductPriceInput.value.trim() || undefined,
+          inventory_status: els.addProductStockInput.value,
+          status: "pending",
+          updated_by: rememberedUpdatedBy() || "管理員",
+        },
+      });
+      const created = normalizeProduct((data && data.product) || data);
+      closeAddProductModal();
+      state.productStatusFilter = "all";
+      state.productSearchQuery = "";
+      els.productSearch.value = "";
+      await loadProducts({ silent: true });
+      if (created.variant_id) selectProduct(created.variant_id);
+      showToast("已手動新增規格", "success");
+    } catch (error) {
+      els.addProductError.hidden = false;
+      els.addProductError.textContent = error.message || "新增規格失敗";
+    } finally {
+      els.addProductSubmit.disabled = false;
+    }
+  }
+
+  function setLoginErrorTarget(node, message) {
+    if (!node) return;
+    if (!message) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    node.hidden = false;
+    node.textContent = message;
+  }
+
+  function setTokenLoginError(message) {
+    setLoginErrorTarget(els.tokenLoginError, message);
+  }
+
+  function setLoginMode(mode) {
+    state.loginMode = mode === "token" ? "token" : "password";
+    const tokenMode = state.loginMode === "token";
+    els.loginTabPassword.classList.toggle("is-active", !tokenMode);
+    els.loginTabToken.classList.toggle("is-active", tokenMode);
+    els.loginTabPassword.setAttribute("aria-selected", tokenMode ? "false" : "true");
+    els.loginTabToken.setAttribute("aria-selected", tokenMode ? "true" : "false");
+    els.loginForm.hidden = tokenMode;
+    els.tokenLoginForm.hidden = !tokenMode;
+    if (tokenMode) els.loginToken.focus();
+    else els.loginUsername.focus();
+  }
+
+  function formatTaipeiTime(value) {
+    const date = toDate(value);
+    if (!date) return "";
+    return new Intl.DateTimeFormat("zh-TW", {
+      timeZone: "Asia/Taipei",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(date);
+  }
+
+  function renderLineUsage() {
+    const count = Number(state.lineUsage.push_count || 0);
+    const limit = Number(state.lineUsage.monthly_limit || 200) || 200;
+    const ratio = limit > 0 ? count / limit : 0;
+    els.lineUsageBadge.textContent = `LINE Push ${count} / ${limit}`;
+    els.lineUsageBadge.classList.toggle("is-warn", ratio >= 0.75 && ratio < 0.9);
+    els.lineUsageBadge.classList.toggle("is-danger", ratio >= 0.9);
+    els.lineUsageBadge.classList.toggle("pill-green", ratio < 0.75);
+  }
+
+  async function loadLineUsage({ silent } = {}) {
+    try {
+      const data = await api("/admin/line-usage");
+      const src = (data && (data.usage || data.data || data)) || {};
+      state.lineUsage = {
+        push_count: Number(src.push_count || src.pushCount || src.used || 0),
+        monthly_limit: Number(src.monthly_limit || src.monthlyLimit || src.limit || 200),
+      };
+      renderLineUsage();
+    } catch (error) {
+      if (error.status !== 401 && !silent) showToast(error.message || "LINE Push 額度載入失敗", "error");
+    }
+  }
+
+  function renderUserInstructions() {
+    if (!els.userInstructionList) return;
+    clearNode(els.userInstructionList);
+    const items = state.userInstructions.length
+      ? state.userInstructions
+      : (state.hasInstruction ? [{ id: state.instructionId, instructionText: state.instructionText, tags: state.tags }] : []);
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.className = "case-notes-help";
+      empty.textContent = "這位客人目前沒有已儲存的長期指示。";
+      els.userInstructionList.appendChild(empty);
+      return;
+    }
+    items.forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "instruction-item";
+      const top = document.createElement("div");
+      top.className = "instruction-item-top";
+      const title = document.createElement("strong");
+      title.textContent = item.title || "單客長期指示";
+      top.appendChild(title);
+      const text = document.createElement("p");
+      text.className = "instruction-item-text";
+      const bits = [];
+      if (item.tags && item.tags.length) bits.push(item.tags.join("、"));
+      if (item.instructionText) bits.push(item.instructionText);
+      text.textContent = bits.join("\n") || "（尚無文字內容）";
+      const actions = document.createElement("div");
+      actions.className = "instruction-item-actions";
+      const promoteBtn = document.createElement("button");
+      promoteBtn.type = "button";
+      promoteBtn.className = "btn btn-secondary";
+      promoteBtn.textContent = "升級為全域規則";
+      promoteBtn.disabled = !item.id;
+      promoteBtn.addEventListener("click", () => promoteInstruction(item.id));
+      actions.appendChild(promoteBtn);
+      card.append(top, text, actions);
+      els.userInstructionList.appendChild(card);
+    });
+  }
+
+  async function promoteInstruction(instructionId) {
+    if (!instructionId) {
+      showToast("這則指示尚未取得編號，請先重新儲存後再升級。", "error");
+      return;
+    }
+    try {
+      await api(`/admin/instructions/${encodeURIComponent(instructionId)}/promote`, { method: "POST", body: {} });
+      showToast("已升級為全域規則", "success");
+      if (hasPermission("rules")) await loadStoreRules({ silent: true });
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message || "升級全域規則失敗", "error");
+    }
+  }
+
+  function normalizeRule(raw) {
+    const item = raw || {};
+    const category = String(item.category || "global_rule");
+    return {
+      id: String(item.id || item.rule_id || item.ruleId || ""),
+      title: String(item.title || "未命名規則"),
+      category: RULE_CATEGORIES[category] ? category : "global_rule",
+      content: String(item.content || item.body || item.rule_text || item.text || item.instructionText || ""),
+      is_active: item.is_active !== false && item.active !== false,
+      source: String(item.source || "manual"),
+      updated_at: item.updated_at || item.updatedAt || item.created_at || "",
+    };
+  }
+
+  function sourceLabel(source) {
+    return RULE_SOURCES[source] || source || "手動建立";
+  }
+
+  function renderStoreRules() {
+    if (!els.ruleList) return;
+    clearNode(els.ruleList);
+    Array.from(els.ruleCategoryFilters.querySelectorAll(".status-filter")).forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.category === state.ruleCategoryFilter);
+    });
+    const list = state.rules.filter((item) => state.ruleCategoryFilter === "all" || item.category === state.ruleCategoryFilter);
+    els.ruleCount.textContent = `${list.length} 則`;
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state compact";
+      empty.textContent = "目前沒有符合的規則。";
+      els.ruleList.appendChild(empty);
+      return;
+    }
+    list.forEach((item) => {
+      const row = document.createElement("article");
+      row.className = "rule-row";
+      const top = document.createElement("div");
+      top.className = "rule-row-top";
+      const title = document.createElement("div");
+      title.className = "rule-title";
+      title.textContent = item.title;
+      const toggle = document.createElement("label");
+      toggle.className = "switch-wrap";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = item.is_active;
+      checkbox.addEventListener("change", () => toggleRuleActive(item.id, checkbox.checked));
+      toggle.append(checkbox, document.createTextNode(item.is_active ? "啟用中" : "已停用"));
+      top.append(title, toggle);
+
+      const badges = document.createElement("div");
+      badges.className = "user-badges";
+      badges.append(
+        makeBadge(RULE_CATEGORIES[item.category] || item.category, "badge badge-blue"),
+        makeBadge(sourceLabel(item.source), "badge badge-purple"),
+        makeBadge(item.is_active ? "啟用" : "停用", item.is_active ? "badge badge-green" : "badge badge-amber")
+      );
+
+      const content = document.createElement("p");
+      content.className = "rule-content";
+      content.textContent = item.content || "尚無內容";
+
+      const time = document.createElement("p");
+      time.className = "case-notes-help";
+      time.textContent = item.updated_at ? `更新時間：${formatTaipeiTime(item.updated_at)}` : "尚無更新時間";
+
+      const actions = document.createElement("div");
+      actions.className = "rule-actions";
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "btn btn-secondary";
+      editBtn.textContent = "編輯";
+      editBtn.addEventListener("click", () => openRuleModal(item));
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "btn btn-danger";
+      deleteBtn.textContent = "刪除";
+      deleteBtn.addEventListener("click", () => deleteRule(item.id));
+      actions.append(editBtn, deleteBtn);
+
+      row.append(top, badges, content, time, actions);
+      els.ruleList.appendChild(row);
+    });
+  }
+
+  async function loadStoreRules({ silent } = {}) {
+    try {
+      const data = await api("/admin/store-rules");
+      state.rules = unwrapList(data, ["rules", "store_rules", "data", "items"]).map(normalizeRule).filter((item) => item.id);
+      renderStoreRules();
+    } catch (error) {
+      if (error.status !== 401 && !silent) showToast(error.message || "店鋪規則載入失敗", "error");
+    }
+  }
+
+  function openRuleModal(rule) {
+    state.editingRuleId = rule ? rule.id : "";
+    els.ruleModalTitle.textContent = rule ? "編輯規則" : "新增規則";
+    els.ruleTitleInput.value = rule ? rule.title : "";
+    els.ruleCategoryInput.value = rule ? rule.category : "global_rule";
+    els.ruleContentInput.value = rule ? rule.content : "";
+    els.ruleActiveInput.checked = rule ? rule.is_active : true;
+    els.ruleFormError.hidden = true;
+    els.ruleModal.hidden = false;
+    els.ruleTitleInput.focus();
+  }
+
+  function closeRuleModal() {
+    if (els.ruleModal) els.ruleModal.hidden = true;
+    state.editingRuleId = "";
+  }
+
+  async function submitRuleForm(event) {
+    event.preventDefault();
+    const title = els.ruleTitleInput.value.trim();
+    const content = els.ruleContentInput.value.trim();
+    if (!title || !content) {
+      els.ruleFormError.hidden = false;
+      els.ruleFormError.textContent = "請填寫標題與規則內容。";
+      return;
+    }
+    const body = {
+      title,
+      category: els.ruleCategoryInput.value,
+      content,
+      is_active: Boolean(els.ruleActiveInput.checked),
+    };
+    els.ruleSubmitBtn.disabled = true;
+    try {
+      if (state.editingRuleId) {
+        await api(`/admin/store-rules/${encodeURIComponent(state.editingRuleId)}`, { method: "PATCH", body });
+        showToast("已更新規則", "success");
+      } else {
+        await api("/admin/store-rules", { method: "POST", body });
+        showToast("已新增規則", "success");
+      }
+      closeRuleModal();
+      await loadStoreRules({ silent: true });
+    } catch (error) {
+      els.ruleFormError.hidden = false;
+      els.ruleFormError.textContent = error.message || "儲存規則失敗";
+    } finally {
+      els.ruleSubmitBtn.disabled = false;
+    }
+  }
+
+  async function toggleRuleActive(ruleId, isActive) {
+    try {
+      await api(`/admin/store-rules/${encodeURIComponent(ruleId)}`, {
+        method: "PATCH",
+        body: { is_active: Boolean(isActive) },
+      });
+      const listed = state.rules.find((item) => item.id === ruleId);
+      if (listed) listed.is_active = Boolean(isActive);
+      renderStoreRules();
+      showToast(isActive ? "已啟用規則" : "已停用規則", "success");
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message || "更新規則狀態失敗", "error");
+      renderStoreRules();
+    }
+  }
+
+  async function deleteRule(ruleId) {
+    if (!window.confirm("確定要刪除這則規則？")) return;
+    try {
+      await api(`/admin/store-rules/${encodeURIComponent(ruleId)}`, { method: "DELETE" });
+      showToast("已刪除規則", "success");
+      await loadStoreRules({ silent: true });
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message || "刪除規則失敗", "error");
+    }
+  }
+
+  function openCorrectionModal(message) {
+    state.correctionMessage = message;
+    els.correctionOriginal.textContent = message && message.content ? message.content : "（無內容）";
+    els.correctionTextInput.value = "";
+    els.correctionTitleInput.value = "";
+    els.correctionCategoryInput.value = "global_rule";
+    els.correctionError.hidden = true;
+    const userScope = els.correctionForm.querySelector('input[name="correctionScope"][value="user"]');
+    if (userScope) userScope.checked = true;
+    syncCorrectionScopeFields();
+    els.correctionModal.hidden = false;
+    els.correctionTextInput.focus();
+  }
+
+  function closeCorrectionModal() {
+    if (els.correctionModal) els.correctionModal.hidden = true;
+    state.correctionMessage = null;
+  }
+
+  function syncCorrectionScopeFields() {
+    const selected = els.correctionForm.querySelector('input[name="correctionScope"]:checked');
+    els.correctionGlobalFields.hidden = !selected || selected.value !== "global";
+  }
+
+  async function submitCorrection(event) {
+    event.preventDefault();
+    const text = els.correctionTextInput.value.trim();
+    if (!text) {
+      els.correctionError.hidden = false;
+      els.correctionError.textContent = "請填寫糾正規則。";
+      return;
+    }
+    const selected = els.correctionForm.querySelector('input[name="correctionScope"]:checked');
+    const scope = selected && selected.value === "global" ? "global" : "user";
+    els.correctionSubmitBtn.disabled = true;
+    try {
+      await api("/admin/corrections", {
+        method: "POST",
+        body: {
+          user_id: state.selectedUserId,
+          message_id: state.correctionMessage && state.correctionMessage.id,
+          original_message: state.correctionMessage && state.correctionMessage.content,
+          scope,
+          title: scope === "global" ? (els.correctionTitleInput.value.trim() || undefined) : undefined,
+          category: scope === "global" ? els.correctionCategoryInput.value : undefined,
+          correction_text: text,
+        },
+      });
+      closeCorrectionModal();
+      showToast("已生效，下一則 LINE 訊息立即套用", "success");
+      if (scope === "user") await loadInstruction();
+      if (scope === "global" && hasPermission("rules")) await loadStoreRules({ silent: true });
+    } catch (error) {
+      els.correctionError.hidden = false;
+      els.correctionError.textContent = error.message || "送出糾正失敗";
+    } finally {
+      els.correctionSubmitBtn.disabled = false;
+    }
+  }
+
+  function normalizeAccount(raw) {
+    const item = normalizeAdminUser(raw);
+    item.id = String((raw && (raw.id || raw.account_id || raw.accountId)) || item.id);
+    return item;
+  }
+
+  function renderAccounts() {
+    if (!els.accountList) return;
+    clearNode(els.accountList);
+    els.accountCount.textContent = `${state.accounts.length} 位`;
+    if (!state.accounts.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state compact";
+      empty.textContent = "目前沒有後台帳號。";
+      els.accountList.appendChild(empty);
+      return;
+    }
+    state.accounts.forEach((item) => {
+      const row = document.createElement("article");
+      row.className = "account-row";
+      const top = document.createElement("div");
+      top.className = "account-row-top";
+      const name = document.createElement("div");
+      name.className = "account-name";
+      name.textContent = `${item.display_name}（${item.username}）`;
+      const toggle = document.createElement("label");
+      toggle.className = "switch-wrap";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = item.is_active;
+      checkbox.addEventListener("change", () => toggleAccountActive(item.id, checkbox.checked));
+      toggle.append(checkbox, document.createTextNode(item.is_active ? "啟用中" : "已停用"));
+      top.append(name, toggle);
+
+      const badges = document.createElement("div");
+      badges.className = "user-badges";
+      badges.appendChild(makeBadge(item.role, "badge badge-blue"));
+      permissionList(item).forEach((perm) => badges.appendChild(makeBadge(perm, "badge badge-purple")));
+
+      const actions = document.createElement("div");
+      actions.className = "account-actions";
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "btn btn-secondary";
+      editBtn.textContent = "編輯";
+      editBtn.addEventListener("click", () => openAccountModal(item));
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "btn btn-danger";
+      deleteBtn.textContent = "刪除";
+      const isSelf = state.user && (item.id === state.user.id || item.username === state.user.username);
+      deleteBtn.disabled = Boolean(isSelf);
+      deleteBtn.addEventListener("click", () => deleteAccount(item.id));
+      actions.append(editBtn, deleteBtn);
+
+      row.append(top, badges, actions);
+      els.accountList.appendChild(row);
+    });
+  }
+
+  async function loadAccounts({ silent } = {}) {
+    try {
+      const data = await api("/admin/users/accounts");
+      state.accounts = unwrapList(data, ["accounts", "users", "data", "items"]).map(normalizeAccount).filter((item) => item.id || item.username);
+      renderAccounts();
+    } catch (error) {
+      if (error.status !== 401 && !silent) showToast(error.message || "帳號列表載入失敗", "error");
+    }
+  }
+
+  function selectedAccountPermissions() {
+    return Array.from(els.accountForm.querySelectorAll('input[name="accountPermission"]:checked')).map((input) => input.value);
+  }
+
+  function setAccountPermissionChecks(permissions) {
+    const set = new Set(permissions || []);
+    Array.from(els.accountForm.querySelectorAll('input[name="accountPermission"]')).forEach((input) => {
+      input.checked = set.has(input.value);
+    });
+  }
+
+  function openAccountModal(account) {
+    state.editingAccountId = account ? account.id : "";
+    els.accountModalTitle.textContent = account ? "編輯帳號" : "新增帳號";
+    els.accountUsernameInput.value = account ? account.username : "";
+    els.accountUsernameInput.disabled = Boolean(account);
+    els.accountDisplayNameInput.value = account ? account.display_name : "";
+    els.accountPasswordInput.value = "";
+    els.accountPasswordInput.required = !account;
+    els.accountPasswordLabel.textContent = account ? "重設密碼（選填，至少 8 碼）" : "密碼（至少 8 碼）";
+    els.accountRoleInput.value = account ? account.role : "operator";
+    els.accountActiveInput.checked = account ? account.is_active : true;
+    setAccountPermissionChecks(account ? permissionList(account) : ["chat", "products"]);
+    els.accountFormError.hidden = true;
+    els.accountModal.hidden = false;
+    (account ? els.accountDisplayNameInput : els.accountUsernameInput).focus();
+  }
+
+  function closeAccountModal() {
+    if (els.accountModal) els.accountModal.hidden = true;
+    state.editingAccountId = "";
+    if (els.accountUsernameInput) els.accountUsernameInput.disabled = false;
+  }
+
+  async function submitAccountForm(event) {
+    event.preventDefault();
+    const username = els.accountUsernameInput.value.trim();
+    const displayName = els.accountDisplayNameInput.value.trim();
+    const password = els.accountPasswordInput.value;
+    if (!username || !displayName) {
+      els.accountFormError.hidden = false;
+      els.accountFormError.textContent = "請填寫帳號與顯示名稱。";
+      return;
+    }
+    if ((!state.editingAccountId || password) && password.length < 8) {
+      els.accountFormError.hidden = false;
+      els.accountFormError.textContent = "密碼至少需要 8 碼。";
+      return;
+    }
+    const body = {
+      username,
+      display_name: displayName,
+      role: els.accountRoleInput.value,
+      permissions: selectedAccountPermissions(),
+      is_active: Boolean(els.accountActiveInput.checked),
+    };
+    if (password) body.password = password;
+    els.accountSubmitBtn.disabled = true;
+    try {
+      if (state.editingAccountId) {
+        await api(`/admin/users/accounts/${encodeURIComponent(state.editingAccountId)}`, { method: "PATCH", body });
+        showToast("已更新帳號", "success");
+      } else {
+        await api("/admin/users/accounts", { method: "POST", body });
+        showToast("已新增帳號", "success");
+      }
+      closeAccountModal();
+      await loadAccounts({ silent: true });
+    } catch (error) {
+      els.accountFormError.hidden = false;
+      els.accountFormError.textContent = error.message || "儲存帳號失敗";
+    } finally {
+      els.accountSubmitBtn.disabled = false;
+    }
+  }
+
+  async function toggleAccountActive(accountId, isActive) {
+    try {
+      await api(`/admin/users/accounts/${encodeURIComponent(accountId)}`, {
+        method: "PATCH",
+        body: { is_active: Boolean(isActive) },
+      });
+      const listed = state.accounts.find((item) => item.id === accountId);
+      if (listed) listed.is_active = Boolean(isActive);
+      renderAccounts();
+      showToast(isActive ? "已啟用帳號" : "已停用帳號", "success");
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message || "更新帳號狀態失敗", "error");
+      renderAccounts();
+    }
+  }
+
+  async function deleteAccount(accountId) {
+    if (state.user && accountId === state.user.id) return;
+    if (!window.confirm("確定要刪除這個帳號？")) return;
+    try {
+      await api(`/admin/users/accounts/${encodeURIComponent(accountId)}`, { method: "DELETE" });
+      showToast("已刪除帳號", "success");
+      await loadAccounts({ silent: true });
+    } catch (error) {
+      if (error.status !== 401) showToast(error.message || "刪除帳號失敗", "error");
+    }
+  }
+
   function bindEvents() {
     els.loginForm.addEventListener("submit", (event) => {
       event.preventDefault();
-      login(els.loginPassword.value);
+      login(els.loginUsername.value.trim(), els.loginPassword.value);
     });
+    els.tokenLoginForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      loginWithToken(els.loginToken.value.trim());
+    });
+    els.loginTabPassword.addEventListener("click", () => setLoginMode("password"));
+    els.loginTabToken.addEventListener("click", () => setLoginMode("token"));
 
     els.apiBaseApply.addEventListener("click", () => {
       const next = sanitizeApiBase(els.apiBaseInput.value);
@@ -1153,6 +2566,14 @@
     els.createCaseModal.addEventListener("click", (event) => {
       if (event.target === els.createCaseModal) closeCreateCaseModal();
     });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      closeCreateCaseModal();
+      closeAddProductModal();
+      closeRuleModal();
+      closeCorrectionModal();
+      closeAccountModal();
+    });
 
     els.caseStatusFilters.addEventListener("click", (event) => {
       const btn = event.target.closest(".status-filter");
@@ -1180,6 +2601,69 @@
     els.mobileTabs.forEach((tab) => {
       tab.addEventListener("click", () => setMobilePanel(tab.dataset.panel));
     });
+
+    els.viewTabInbox.addEventListener("click", () => setCurrentView("inbox"));
+    els.viewTabKb.addEventListener("click", () => setCurrentView("kb"));
+    els.viewTabRules.addEventListener("click", () => setCurrentView("rules"));
+    els.viewTabAccounts.addEventListener("click", () => setCurrentView("accounts"));
+    els.addRuleBtn.addEventListener("click", () => openRuleModal());
+    els.ruleCancelBtn.addEventListener("click", closeRuleModal);
+    els.ruleForm.addEventListener("submit", submitRuleForm);
+    els.ruleModal.addEventListener("click", (event) => {
+      if (event.target === els.ruleModal) closeRuleModal();
+    });
+    els.ruleCategoryFilters.addEventListener("click", (event) => {
+      const btn = event.target.closest(".status-filter");
+      if (!btn) return;
+      state.ruleCategoryFilter = btn.dataset.category || "all";
+      renderStoreRules();
+    });
+    els.correctionCancelBtn.addEventListener("click", closeCorrectionModal);
+    els.correctionForm.addEventListener("submit", submitCorrection);
+    els.correctionModal.addEventListener("click", (event) => {
+      if (event.target === els.correctionModal) closeCorrectionModal();
+    });
+    els.correctionForm.addEventListener("change", (event) => {
+      if (event.target.name === "correctionScope") syncCorrectionScopeFields();
+    });
+    els.addAccountBtn.addEventListener("click", () => openAccountModal());
+    els.accountCancelBtn.addEventListener("click", closeAccountModal);
+    els.accountForm.addEventListener("submit", submitAccountForm);
+    els.accountModal.addEventListener("click", (event) => {
+      if (event.target === els.accountModal) closeAccountModal();
+    });
+    els.syncProductsBtn.addEventListener("click", syncProducts);
+    els.addProductBtn.addEventListener("click", openAddProductModal);
+    els.addProductCancel.addEventListener("click", closeAddProductModal);
+    els.addProductForm.addEventListener("submit", submitAddProduct);
+    els.addProductModal.addEventListener("click", (event) => {
+      if (event.target === els.addProductModal) closeAddProductModal();
+    });
+    els.kbBackToListBtn.addEventListener("click", () => setKbMobileEditing(false));
+    els.kbEditorForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveProduct("verified");
+    });
+    els.draftProductBtn.addEventListener("click", () => saveProduct("pending"));
+    els.nextPendingBtn.addEventListener("click", jumpToNextPending);
+    els.licenseTypeInput.addEventListener("input", refreshLicensePresets);
+    els.deadlineInput.addEventListener("input", refreshDeadlinePresets);
+    els.updatedByInput.addEventListener("change", () => rememberUpdatedBy(els.updatedByInput.value));
+
+    els.productStatusFilters.addEventListener("click", (event) => {
+      const btn = event.target.closest(".status-filter");
+      if (!btn) return;
+      state.productStatusFilter = btn.dataset.status || "all";
+      loadProducts();
+    });
+
+    els.productSearch.addEventListener("input", () => {
+      window.clearTimeout(state.productSearchTimer);
+      state.productSearchTimer = window.setTimeout(() => {
+        state.productSearchQuery = els.productSearch.value.trim();
+        loadProducts();
+      }, SEARCH_DEBOUNCE_MS);
+    });
   }
 
   async function boot() {
@@ -1188,10 +2672,18 @@
     bindEvents();
     renderTags();
     setLeftMode("cases");
+    setCurrentView("inbox");
+    els.updatedByInput.placeholder = "管理員";
 
     const saved = sessionStorage.getItem(SESSION_KEY);
     if (saved) {
       state.token = saved;
+      try {
+        const savedUser = sessionStorage.getItem(USER_KEY);
+        if (savedUser) state.user = normalizeAdminUser(JSON.parse(savedUser));
+      } catch {
+        state.user = null;
+      }
       try {
         await enterDashboard();
         return;

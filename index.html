@@ -14,15 +14,26 @@
       <div class="login-brand">
         <p class="login-kicker">絕對正版 軟體小舖</p>
         <h1>DeepSeek AI 客服介入控制台</h1>
-        <p class="login-lead">請輸入管理員密碼以進入控制台。登入憑證只會保存在此瀏覽器分頁的工作階段中。</p>
+        <p class="login-lead">請選擇登入方式進入控制台。登入憑證只會保存在此瀏覽器分頁的工作階段中。</p>
+      </div>
+      <div class="login-tabs" role="tablist" aria-label="登入方式">
+        <button id="loginTabPassword" class="login-tab is-active" type="button" role="tab" aria-selected="true">帳號密碼登入</button>
+        <button id="loginTabToken" class="login-tab" type="button" role="tab" aria-selected="false">Master Token 登入</button>
       </div>
       <form id="loginForm" class="login-form" autocomplete="on">
-        <label class="sr-only" for="loginUsername">管理員帳號</label>
-        <input id="loginUsername" class="sr-only" name="username" type="text" autocomplete="username" value="admin" tabindex="-1">
+        <label for="loginUsername">管理員帳號</label>
+        <input id="loginUsername" name="username" type="text" autocomplete="username" required placeholder="請輸入帳號">
         <label for="loginPassword">管理員密碼</label>
         <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="請輸入管理員密碼">
         <p id="loginError" class="login-error" hidden></p>
         <button id="loginSubmit" class="btn btn-primary btn-block" type="submit">登入控制台</button>
+      </form>
+      <form id="tokenLoginForm" class="login-form" autocomplete="off" hidden>
+        <label for="loginToken">Master Token</label>
+        <input id="loginToken" name="token" type="password" autocomplete="off" required placeholder="請輸入 Master Token">
+        <p class="advanced-help">保留既有 ADMIN_API_TOKEN 登入方式，方便店主緊急進入控制台。</p>
+        <p id="tokenLoginError" class="login-error" hidden></p>
+        <button id="tokenLoginSubmit" class="btn btn-primary btn-block" type="submit">以 Token 登入</button>
       </form>
       <details class="advanced-box">
         <summary>進階：API 位址</summary>
@@ -38,9 +49,19 @@
     <header class="topbar">
       <div class="topbar-brand">
         <h1>DeepSeek AI 客服介入控制台</h1>
-        <span class="pill pill-amber">專注控制 AI 回覆方式・無人工回覆框</span>
+        <span class="pill pill-amber" id="topbarHint">專注控制 AI 回覆方式・無人工回覆框</span>
       </div>
+      <nav class="view-switcher" role="tablist" aria-label="控制台主畫面">
+        <button id="viewTabInbox" class="view-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="inboxView" data-permission="chat">客服對話與案件</button>
+        <button id="viewTabKb" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="kbView" data-permission="products">
+          商品知識庫
+          <span id="kbPendingBadge" class="tab-badge" hidden>0</span>
+        </button>
+        <button id="viewTabRules" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="rulesView" data-permission="rules">店鋪規則與全域知識</button>
+        <button id="viewTabAccounts" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="accountsView" data-permission="users">帳號與權限</button>
+      </nav>
       <div class="topbar-actions">
+        <span class="pill pill-green" id="lineUsageBadge">LINE Push 0 / 200</span>
         <span class="pill pill-green" id="securityBadge">已啟用登入保護（Token 不寫在前端）</span>
         <span class="admin-name" id="adminName">管理員</span>
         <button id="refreshBtn" class="btn btn-ghost" type="button">重新整理</button>
@@ -48,6 +69,7 @@
       </div>
     </header>
 
+    <div id="inboxView" class="inbox-view">
     <nav class="mobile-tabs" aria-label="控制台分頁">
       <button type="button" class="mobile-tab is-active" data-panel="users">客人</button>
       <button type="button" class="mobile-tab" data-panel="chat">對話</button>
@@ -181,6 +203,13 @@
               <strong>已即時套用於「尚未選擇客人」</strong>
               <p>儲存後直接附加到這位客人的 DeepSeek 系統提示中，下一則自動回覆立刻生效；其他客人的 AI 維持預設行為。</p>
             </div>
+            <section class="intervene-block">
+              <div class="block-title-row">
+                <h3>3. 單客長期指示</h3>
+                <span class="hint">可升級為全店規則</span>
+              </div>
+              <div id="userInstructionList" class="instruction-list"></div>
+            </section>
           </div>
           <div class="intervene-actions">
             <button id="saveInstructionBtn" class="btn btn-success btn-block" type="button">儲存並立即套用給此客人</button>
@@ -189,6 +218,165 @@
         </div>
       </section>
     </main>
+    </div>
+
+    <section id="kbView" class="kb-view" hidden>
+      <div class="kb-toolbar">
+        <div class="kb-toolbar-main">
+          <div>
+            <h2>商品規格知識庫</h2>
+            <p class="panel-sub">同步 Shopify 規格後，請填寫授權類型、啟動期限與實際發貨映像，讓 LINE AI 不再猜測。</p>
+          </div>
+          <div class="kb-toolbar-actions">
+            <button id="syncProductsBtn" class="btn btn-primary" type="button">
+              <span class="btn-label">從 Shopify 同步商品</span>
+              <span class="spinner" hidden aria-hidden="true"></span>
+            </button>
+            <button id="addProductBtn" class="btn btn-secondary" type="button">+ 手動新增規格</button>
+          </div>
+        </div>
+        <div class="kb-toolbar-filters">
+          <div class="kb-progress" aria-live="polite">
+            <span id="kbProgressText" class="count-pill">已確認 0 / 0 個規格</span>
+            <div class="kb-progress-track" aria-hidden="true">
+              <div id="kbProgressBar" class="kb-progress-bar"></div>
+            </div>
+          </div>
+          <div id="productStatusFilters" class="status-filters kb-status-filters" role="group" aria-label="規格狀態篩選">
+            <button type="button" class="status-filter is-active" data-status="all">全部</button>
+            <button type="button" class="status-filter" data-status="pending">待填寫</button>
+            <button type="button" class="status-filter" data-status="verified">已確認</button>
+          </div>
+          <label class="sr-only" for="productSearch">搜尋商品、規格或 SKU</label>
+          <input id="productSearch" class="search-input kb-search" type="search" placeholder="搜尋商品名稱、規格或 SKU..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="kb-workspace">
+        <section class="panel kb-list-panel">
+          <div class="panel-head">
+            <div>
+              <h2>規格列表</h2>
+              <p class="panel-sub">點選一筆即可快速填寫</p>
+            </div>
+            <span id="productCount" class="count-pill">0 筆</span>
+          </div>
+          <div id="productList" class="user-list" role="listbox" aria-label="商品規格列表"></div>
+        </section>
+
+        <section class="panel kb-editor-panel">
+          <div id="kbEditorEmpty" class="empty-state">
+            <h2>規格編輯</h2>
+            <p>請先從左側選擇一個規格，再填寫授權類型、啟動期限與發貨映像版本。</p>
+          </div>
+          <div id="kbEditorActive" class="kb-editor-active" hidden>
+            <div class="kb-editor-head">
+              <button id="kbBackToListBtn" class="btn btn-secondary kb-back-btn" type="button">← 返回列表</button>
+              <div class="kb-editor-identity">
+                <p class="case-kicker">目前規格</p>
+                <h2 id="kbEditorTitle">—</h2>
+                <p id="kbEditorMeta" class="panel-sub"></p>
+                <div id="kbEditorBadges" class="badge-row"></div>
+              </div>
+              <a id="kbProductLink" class="btn btn-tiny" href="#" target="_blank" rel="noopener noreferrer" hidden>查看商品頁</a>
+            </div>
+            <form id="kbEditorForm" class="kb-editor-form">
+              <div class="kb-editor-scroll">
+                <section class="intervene-block">
+                  <h3>1. 授權類型（license_type）</h3>
+                  <div id="licenseTypePresets" class="preset-chips" role="group" aria-label="授權類型預設"></div>
+                  <label class="sr-only" for="licenseTypeInput">授權類型</label>
+                  <input id="licenseTypeInput" type="text" placeholder="可點上方預設，或自行輸入" autocomplete="off">
+                </section>
+                <section class="intervene-block">
+                  <h3>2. 啟動／綁定期限（activation_deadline）</h3>
+                  <div id="deadlinePresets" class="preset-chips" role="group" aria-label="啟動期限預設"></div>
+                  <label class="sr-only" for="deadlineInput">啟動／綁定期限</label>
+                  <input id="deadlineInput" type="text" placeholder="可點上方預設，或自行輸入期限說明" autocomplete="off">
+                </section>
+                <section class="intervene-block">
+                  <h3>3. 實際發貨映像版本／EDP 說明</h3>
+                  <label class="sr-only" for="imageVersionInput">實際發貨映像版本</label>
+                  <input id="imageVersionInput" type="text" placeholder="例如：Office 2024 ProPlus Retail 映像（EDP 發貨）" autocomplete="off">
+                </section>
+                <section class="intervene-block">
+                  <h3>4. 重要注意事項／禁忌</h3>
+                  <label class="sr-only" for="specialNotesInput">重要注意事項</label>
+                  <textarea id="specialNotesInput" rows="4" placeholder="例如：不可綁微軟帳號、VM 重灌視同移機"></textarea>
+                </section>
+                <section class="intervene-block">
+                  <h3>5. 填寫人</h3>
+                  <label class="sr-only" for="updatedByInput">填寫人</label>
+                  <input id="updatedByInput" type="text" placeholder="管理員" autocomplete="name">
+                  <p class="case-notes-help">會記住上次輸入的名字，方便下次直接儲存。</p>
+                </section>
+              </div>
+              <div class="kb-editor-actions">
+                <button id="verifyProductBtn" class="btn btn-success btn-block" type="submit">儲存並標記已確認</button>
+                <button id="draftProductBtn" class="btn btn-secondary btn-block" type="button">暫存草稿</button>
+                <button id="nextPendingBtn" class="btn btn-primary btn-block" type="button" hidden>前往下一個待填寫規格</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="rulesView" class="kb-view" hidden>
+      <div class="kb-toolbar">
+        <div class="kb-toolbar-main">
+          <div>
+            <h2>店鋪規則與全域知識</h2>
+            <p class="panel-sub">管理全店客服管道、政策、禁忌、FAQ 與全域規則。啟用中的規則會套用到後續 AI 回覆。</p>
+          </div>
+          <div class="kb-toolbar-actions">
+            <button id="addRuleBtn" class="btn btn-primary" type="button">+ 新增規則</button>
+          </div>
+        </div>
+        <div id="ruleCategoryFilters" class="status-filters kb-status-filters" role="group" aria-label="規則分類篩選">
+          <button type="button" class="status-filter is-active" data-category="all">全部</button>
+          <button type="button" class="status-filter" data-category="contact">客服管道</button>
+          <button type="button" class="status-filter" data-category="policy">店鋪政策</button>
+          <button type="button" class="status-filter" data-category="prohibition">禁忌紅線</button>
+          <button type="button" class="status-filter" data-category="faq">常見問答</button>
+          <button type="button" class="status-filter" data-category="global_rule">全域規則</button>
+        </div>
+      </div>
+      <section class="panel rules-panel">
+        <div class="panel-head">
+          <div>
+            <h2>規則列表</h2>
+            <p class="panel-sub">可立即切換啟用狀態，或編輯／刪除規則</p>
+          </div>
+          <span id="ruleCount" class="count-pill">0 則</span>
+        </div>
+        <div id="ruleList" class="user-list" aria-label="店鋪規則列表"></div>
+      </section>
+    </section>
+
+    <section id="accountsView" class="kb-view" hidden>
+      <div class="kb-toolbar">
+        <div class="kb-toolbar-main">
+          <div>
+            <h2>帳號與權限</h2>
+            <p class="panel-sub">管理後台帳號、角色與可進入的功能分頁。</p>
+          </div>
+          <div class="kb-toolbar-actions">
+            <button id="addAccountBtn" class="btn btn-primary" type="button">+ 新增帳號</button>
+          </div>
+        </div>
+      </div>
+      <section class="panel rules-panel">
+        <div class="panel-head">
+          <div>
+            <h2>帳號列表</h2>
+            <p class="panel-sub">可調整角色、權限、啟用狀態或重設密碼</p>
+          </div>
+          <span id="accountCount" class="count-pill">0 位</span>
+        </div>
+        <div id="accountList" class="user-list" aria-label="後台帳號列表"></div>
+      </section>
+    </section>
   </div>
 
   <div id="createCaseModal" class="modal-backdrop" hidden>
@@ -206,6 +394,137 @@
         <div class="modal-actions">
           <button id="createCaseCancel" class="btn btn-secondary" type="button">取消</button>
           <button id="createCaseSubmit" class="btn btn-primary" type="submit">建立案件</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addProductModal" class="modal-backdrop" hidden>
+    <div class="modal-card kb-modal-card" role="dialog" aria-modal="true" aria-labelledby="addProductTitle">
+      <h2 id="addProductTitle">手動新增規格</h2>
+      <p class="panel-sub">用於 Shopify 尚未同步、或需要先建檔的自訂規格。</p>
+      <form id="addProductForm" class="create-case-form">
+        <label for="addProductTitleInput">商品名稱（必填）</label>
+        <input id="addProductTitleInput" type="text" required placeholder="例如：Office 2024 專業增強版" autocomplete="off">
+        <label for="addProductVariantInput">規格名稱（選填）</label>
+        <input id="addProductVariantInput" type="text" placeholder="例如：單機版 / 綁定帳號版" autocomplete="off">
+        <label for="addProductSkuInput">SKU（選填）</label>
+        <input id="addProductSkuInput" type="text" placeholder="SKU" autocomplete="off">
+        <label for="addProductPriceInput">售價（選填）</label>
+        <input id="addProductPriceInput" type="text" placeholder="例如：1290" autocomplete="off">
+        <label for="addProductStockInput">庫存狀態</label>
+        <select id="addProductStockInput">
+          <option value="in_stock">有庫存</option>
+          <option value="out_of_stock">缺貨</option>
+        </select>
+        <p id="addProductError" class="login-error" hidden></p>
+        <div class="modal-actions">
+          <button id="addProductCancel" class="btn btn-secondary" type="button">取消</button>
+          <button id="addProductSubmit" class="btn btn-primary" type="submit">新增規格</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="ruleModal" class="modal-backdrop" hidden>
+    <div class="modal-card kb-modal-card" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+      <h2 id="ruleModalTitle">新增規則</h2>
+      <form id="ruleForm" class="create-case-form">
+        <label for="ruleTitleInput">標題（必填）</label>
+        <input id="ruleTitleInput" type="text" required placeholder="例如：客服回覆時段" autocomplete="off">
+        <label for="ruleCategoryInput">分類</label>
+        <select id="ruleCategoryInput">
+          <option value="contact">客服管道</option>
+          <option value="policy">店鋪政策</option>
+          <option value="prohibition">禁忌紅線</option>
+          <option value="faq">常見問答</option>
+          <option value="global_rule">全域規則</option>
+        </select>
+        <label for="ruleContentInput">規則內容（必填）</label>
+        <textarea id="ruleContentInput" rows="5" required placeholder="寫下要讓 AI 遵守的規則"></textarea>
+        <label class="release-ai-wrap">
+          <input id="ruleActiveInput" type="checkbox" checked>
+          立即啟用
+        </label>
+        <p id="ruleFormError" class="login-error" hidden></p>
+        <div class="modal-actions">
+          <button id="ruleCancelBtn" class="btn btn-secondary" type="button">取消</button>
+          <button id="ruleSubmitBtn" class="btn btn-primary" type="submit">儲存規則</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="correctionModal" class="modal-backdrop" hidden>
+    <div class="modal-card kb-modal-card" role="dialog" aria-modal="true" aria-labelledby="correctionTitle">
+      <h2 id="correctionTitle">糾正這則回覆</h2>
+      <p class="panel-sub">把正確說法寫成規則，下一則 LINE 訊息立即套用。</p>
+      <div class="case-summary-box">
+        <p class="case-summary-label">原始 AI 回覆</p>
+        <p id="correctionOriginal" class="case-summary-text"></p>
+      </div>
+      <form id="correctionForm" class="create-case-form">
+        <fieldset class="scope-fieldset">
+          <legend>套用範圍</legend>
+          <label class="release-ai-wrap"><input type="radio" name="correctionScope" value="user" checked> 僅套用此客人</label>
+          <label class="release-ai-wrap"><input type="radio" name="correctionScope" value="global"> 寫入全店全域規則</label>
+        </fieldset>
+        <div id="correctionGlobalFields" hidden>
+          <label for="correctionTitleInput">標題（選填）</label>
+          <input id="correctionTitleInput" type="text" placeholder="例如：啟動期限不可猜測" autocomplete="off">
+          <label for="correctionCategoryInput">分類</label>
+          <select id="correctionCategoryInput">
+            <option value="global_rule">全域規則</option>
+            <option value="policy">店鋪政策</option>
+            <option value="prohibition">禁忌紅線</option>
+            <option value="faq">常見問答</option>
+            <option value="contact">客服管道</option>
+          </select>
+        </div>
+        <label for="correctionTextInput">糾正規則（必填）</label>
+        <textarea id="correctionTextInput" rows="4" required placeholder="寫下正確回覆方式或禁止再說的內容"></textarea>
+        <p id="correctionError" class="login-error" hidden></p>
+        <div class="modal-actions">
+          <button id="correctionCancelBtn" class="btn btn-secondary" type="button">取消</button>
+          <button id="correctionSubmitBtn" class="btn btn-primary" type="submit">送出糾正</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="accountModal" class="modal-backdrop" hidden>
+    <div class="modal-card kb-modal-card" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+      <h2 id="accountModalTitle">新增帳號</h2>
+      <form id="accountForm" class="create-case-form">
+        <label for="accountUsernameInput">帳號（必填）</label>
+        <input id="accountUsernameInput" type="text" required autocomplete="off">
+        <label for="accountDisplayNameInput">顯示名稱（必填）</label>
+        <input id="accountDisplayNameInput" type="text" required autocomplete="off">
+        <label for="accountPasswordInput" id="accountPasswordLabel">密碼（至少 8 碼）</label>
+        <input id="accountPasswordInput" type="password" autocomplete="new-password" placeholder="至少 8 碼">
+        <label for="accountRoleInput">角色</label>
+        <select id="accountRoleInput">
+          <option value="owner">owner</option>
+          <option value="admin">admin</option>
+          <option value="operator" selected>operator</option>
+          <option value="viewer">viewer</option>
+        </select>
+        <fieldset class="scope-fieldset">
+          <legend>權限</legend>
+          <label class="release-ai-wrap"><input type="checkbox" name="accountPermission" value="chat" checked> 客服對話與案件</label>
+          <label class="release-ai-wrap"><input type="checkbox" name="accountPermission" value="products" checked> 商品知識庫</label>
+          <label class="release-ai-wrap"><input type="checkbox" name="accountPermission" value="rules"> 店鋪規則與全域知識</label>
+          <label class="release-ai-wrap"><input type="checkbox" name="accountPermission" value="users"> 帳號與權限</label>
+          <label class="release-ai-wrap"><input type="checkbox" name="accountPermission" value="analytics"> 數據分析</label>
+        </fieldset>
+        <label class="release-ai-wrap">
+          <input id="accountActiveInput" type="checkbox" checked>
+          啟用此帳號
+        </label>
+        <p id="accountFormError" class="login-error" hidden></p>
+        <div class="modal-actions">
+          <button id="accountCancelBtn" class="btn btn-secondary" type="button">取消</button>
+          <button id="accountSubmitBtn" class="btn btn-primary" type="submit">儲存帳號</button>
         </div>
       </form>
     </div>
