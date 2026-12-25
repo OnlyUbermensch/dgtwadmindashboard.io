@@ -59,6 +59,7 @@
         </button>
         <button id="viewTabRules" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="rulesView" data-permission="rules">店鋪規則與全域知識</button>
         <button id="viewTabAccounts" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="accountsView" data-permission="users">帳號與權限</button>
+        <button id="viewTabProfit" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="profitView" hidden>數據與毛利分析</button>
       </nav>
       <div class="topbar-actions">
         <span class="pill pill-green" id="lineUsageBadge">LINE Push 0 / 200</span>
@@ -420,6 +421,7 @@
       </div>
     </section>
 
+    <section id="profitView" class="profit-view" role="tabpanel" aria-labelledby="viewTabProfit" hidden></section>
     <section id="accountsView" class="kb-view" hidden>
       <div class="kb-toolbar">
         <div class="kb-toolbar-main">
@@ -597,6 +599,7 @@
   </div>
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+  <script src="profit.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

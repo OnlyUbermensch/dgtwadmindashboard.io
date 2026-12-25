@@ -1,87 +1,45 @@
 # HANDOFF.md — DGTW Admin Dashboard
 
-先讀 [`MASTER_PLAN.md`](./MASTER_PLAN.md)，再讀 `AGENTS.md`，然後依本文件確認目前進度。本文件不是合併或部署授權。
+開工前請讀兩個 repo 根目錄的 AGENTS.md、MASTER_PLAN.md、HANDOFF.md、近期 commit 及 PR。GitHub main 為正式程式碼來源。合併 main 可能觸發正式部署，本文不構成授權。
 
-給下一位 Grok Bot / Codex / Cursor agent 的交接說明。
+## 目前進度
 
-## 目前狀態
+### 2026-12-25 23:39 (UTC+7) [Codex] 前端本機交付與後端 #7 文件同步
 
-- 進行中 PR：[#2](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/2)
-- 分支：`cursor/phase2a-product-kb-ui-9614`
-- Base：`main`
-- 本 PR 同時包含 Phase 2A 商品知識庫 UI 與 Phase 2B 控制台擴充。
-- 後端對應 Draft PR：[#5](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/5)
-- Phase 2A+2B 已在 preview 驗證完成，等待 Nicholas 合併簽核。
-- 正式環境未切換。未經 Nicholas 對特定 head commit 的明確批准，不得合併或部署正式站。
+- 前端本機實作 `da7f5a2b537cf5653733427e3bc1a0a30fbc36bb`，六個檔案見下方。已在 `a4d54990` 乾淨索引驗證補丁，套用後 Git tree 完全一致。前端 PR 尚未建立。本筆僅更新雙方 HANDOFF.md，後端 PR #7 實作 `abbdb674`。
+- 無遠端 migration 或新正式部署 ID。下一步為補齊前端 GitHub App 選取範圍，建立前端 Draft PR，回填兩邊交接並等待核准。
 
-## 已驗證的 Phase 2B Preview 部署
+### 2026-12-25 23:38 (UTC+7) [Codex] 後端 Draft PR #7 已開，前端待授權
 
-記錄時間：2026-12-25 14:24 UTC+7。正式環境未切換。
+- 後端 `OnlyUbermensch/DGTW-LINECSBOT-WORKERS` PR #7，實作 commit `abbdb674f5ce311e6ce59896feadcb1e4cdc77ce`，變更清單見下方。此筆追加兩邊 HANDOFF.md。最新審查 SHA 以 PR head 為準。
+- 前端 `OnlyUbermensch/dgtwadmindashboard.io` 基準 `a4d54990`，本機分支 `feat/phase3-profit-attribution`。GitHub App 只授權後端，前端寫入遭 403，尚無前端 PR。前端 MASTER_PLAN.md 與 HANDOFF.md 僅在本機更新。
+- D1 0006 未遠端套用，無新正式 Worker 或 Pages 部署 ID。正式版本見下方。下一步由店主在 GitHub App 加入前端 repo，核對最新 main 後開前端 Draft PR，將兩邊的 PR 號與 SHA 寫回兩份 HANDOFF.md。不得合併或部署。
 
-- Pages preview：`https://phase2a-preview.dgtwcsbot-admindashboard.pages.dev`
-- Pages deployment：`312fa8b2-75ba-41b6-95f5-d40e1a49bd89`（short id `312fa8b2`）
-- Worker preview：`dgtwcsbot-staging` version `827bfcc6-516c-4435-878f-97df90e7b252`
-- Smoke tests：8/8 passed
-- Desktop screenshots：5 張已交付
-- Production：untouched
+### 2026-12-25 23:36 (UTC+7) [Codex] Phase 3 實作與隔離驗證
 
-Preview 不視為天然隔離。正式站仍是 Phase 0+1：`https://dgtwcsbot-admindashboard.pages.dev`。
+- 基準為後端 `85c56183`、前端 `a4d54990`。兩邊分支 `feat/phase3-profit-attribution`，準備 Draft PR。下列正式基準維持不變。
+- 本 repo 修改 index.html、app.js、styles.css、profit.js、MASTER_PLAN.md、HANDOFF.md。兩邊同步更新 Phase 5 原生 Marketing 決策，記錄下方正式上線歷史。
+- 老闆限定訂單、規格成本、費率、費用、日週月報表、活動歸因及 CSV。最後造訪只歸屬一次，保留未歸因與待補。手續費無實際金額時依設定估算。商品訂單篩選以完整訂單為單位。
+- `0006_profit_analytics.sql` 只在記憶體 SQLite 驗證，遠端未套用。無手動部署，沒有新正式部署 ID。未變更系統提示或現有客服資料。每小時排程在分支設定，首次由老闆手動啟動後才同步。初始抓近 60 日，每頁 10 筆，手動每輪最多 100 頁，未完可續傳。排程每次處理一頁。
+- PASS：後端 60 項 node 測試，Wrangler dry-run，前端語法，本機 Chrome 合成資料測試（桌面 1440、手機 390、非老闆 360）。UNVERIFIED：正式資源、實際授權、線上流量、正式報表與原生個別活動連結。
+- 下一步：審查兩邊最終 head 及 CI。另案驗證帳號管理的老闆權限，確認隔離、額度、費率與成本。待店主另行批准 0006、排程、合併及部署後，驗證同步與回滾，連續七日與 Profitario 對帳，差異 < 1% 再請示是否取消。Phase 5 尚未執行切換。
 
-## 已完成階段
+## 正式環境基準
 
-### Phase 1 — 登入保護與客服介入控制台
-- 狀態：DONE，已上線正式 `dgtwcsbot-admindashboard.pages.dev`
-- 以密碼登入取得 session token，不再把管理 Token 寫死在前端。
-- 三欄畫面：案件／客人、對話監看、單客 AI 指示。
-- 無人工回覆框。真人回覆仍走手機 LINE 官方帳號 App。
-- AI 暫停只能由後台人工 takeover 觸發。
-- 案件交接：待處理佇列、內部備註、狀態流轉、手動建案。
+下列部署、資料庫及清理狀態依店主交接補登。四筆合併 SHA 已經 GitHub 核對，部署時間與合併時間分開記錄。回滾前須重新確認可用版本。
 
-### Phase 2A — 商品規格知識庫 UI
-- 狀態：DONE on preview，程式在 PR #2
-- 主畫面可切到「商品知識庫」。
-- 同步 Shopify 規格、手動新增、依待填寫／已確認篩選與搜尋。
-- 規格編輯可填授權類型、啟動期限、發貨映像版本、注意事項。
-- 對應 API：`GET/POST /admin/products`、`POST /admin/products/sync`、`PATCH /admin/products/:variantId`。
+### 2026-12-25 22:50–22:51 (UTC+7) [Grok Bot] 老闆專用「人設與語氣編輯區」正式上線
 
-### Phase 2B — 帳號、規則、糾正與額度
-- 狀態：DONE on preview，等待 Nicholas 合併簽核
-- 登入分為「帳號密碼登入」與「Master Token 登入」。
-- Boot 時呼叫 `GET /admin/auth/me`，依權限隱藏分頁。
-- 主分頁擴成：客服對話與案件、商品知識庫、店鋪規則與全域知識、帳號與權限。
-- Header 顯示 LINE Push 本月額度。
-- 店鋪規則可新增、編輯、啟停、刪除。
-- 單客指示可升級為全域規則。
-- AI 訊息可「糾正這則回覆」，套用到單一客或全店。
-- 帳號與權限可建立、編輯、停用、刪除後台帳號。
+- D1 `dgtwcsbot-db`（`6e4e0205-b7af-4e34-a395-5adc7b91df98`）已套用 0001–0005，最新 `migrations/0005_persona_tone_versions.sql`，`persona_versions` 已有 v1 系統預設。
+- 後端 PR #6 merge `85c56183`。Worker `dgtwcsbot` #124，版本 `3c228cfc-5501-4fcc-969c-d47ee1947443`，當時回滾目標 `eaaf1b37`。
+- 前端 PR #3 merge `a4d54990`。Pages `dgtwcsbot-admindashboard` 部署 `f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b`，當時回滾目標 `13ae6703`。
+- 下一步為 Phase 3，編號改用 0006。
 
-## 預覽與正式路由
+### 2026-12-25 18:11 (UTC+7) [Grok Bot] Phase 2A+2B 正式上線
 
-- 正式：`https://dgtwcsbot-admindashboard.pages.dev` → `https://dgtwcsbot.definitegenuinetw.workers.dev`
-- 預覽：`https://phase2a-preview.dgtwcsbot-admindashboard.pages.dev` → `https://dgtwcsbot-staging.definitegenuinetw.workers.dev`
-- 本機預設也走 staging。可用 `?api=` 覆寫。
+- 後端 PR #5 merge `382095fc`，前端 PR #2 merge `cdc4aa43`，已清除 12 筆 `preview-%` 假商品。本次部署 ID 未提供，後續版本見上方。
+- 下一步人設與語氣編輯區已於同日晚間完成。
 
-## 後端依賴
+## 維護提醒
 
-- Phase 2A / 2B Worker 在 `OnlyUbermensch/DGTW-LINECSBOT-WORKERS` PR #5，與本前端 PR 分開審查。
-- Preview 已連上 `dgtwcsbot-staging` `827bfcc6-516c-4435-878f-97df90e7b252`。
-- 新 auth 路徑 404 時，前端會退回舊 `/admin/login`、`/admin/me`、`/admin/logout`，避免舊環境完全無法登入。
-- 正式切換步驟見 `MASTER_PLAN.md` Section 2。
-
-## 未來 Dashboard 模組（尚未實作）
-
-詳見 `MASTER_PLAN.md` Section 1 Phase 3–7。目標是把 Profitario、Subi/Stripe、Avada、EDP 的固定月費從約 $89.17 降到 $0。任何取代都必須另開 PR，並再次取得 Nicholas 批准。不得把供應商名稱、供應商商品 ID 或批發成本寫進本 Repository。
-
-1. **Phase 3 Profitario**：Owner-only「營收與毛利」分頁。
-2. **Phase 4 Subi / Stripe**：「訂閱管理」分頁，含剩餘 13 筆舊 Subi 合約遷移追蹤。
-3. **Phase 5 Avada**：「信件與自動化」分頁。開工前先向 Nicholas 確認實際啟用功能。
-4. **Phase 6 EDP**：「序號庫存與自動發貨」分頁。取消 EDP 前必須先做 canary 平行測試。
-5. **Phase 7（可選）**：多風格 AI 草稿佇列與專職營運 bot。
-
-## 接手時建議先做
-
-1. 閱讀 `MASTER_PLAN.md`。
-2. 確認 PR #2 最新 head、審查意見與 CI。
-3. `node --check app.js`，並用 mock API 重跑登入、權限分頁、規則、糾正、帳號、商品知識庫。
-4. 確認工作樹不再出現已禁用的員工姓名。
-5. 不要部署正式 Pages，不要合併，除非 Nicholas 明確批准。
+保留 Phase 0–2 既有登入、單客指令、案件與人工介入、商品知識庫、店規、帳號、用量及老闆專用人設版本。客服僅 LINE，數位發貨仍由 EDP 處理。維持正式與預覽 API 路由隔離，預覽資源未確認隔離前不可做寫入測試。過往預覽驗收與歷史操作見本檔基準 commit，勿再次執行資料清理。
