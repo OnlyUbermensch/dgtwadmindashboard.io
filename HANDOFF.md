@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-26 00:53 (UTC+7) [Codex] 正式上線核准與帳號權限修正 #8 合併
+
+- 店主已核准 #8 141b56bde60038b66322d77e3d1f29687bfe6386、#7 3bf3430b899d7bfcc55d5d22c541d70367978b6b、前端 #4 d420756541c73e9cef04d649cd241d4e32d55cd7，含 0006、每小時同步、合併與正式部署。三案轉 Ready。#8 worker.js 與測試已合併 ee87d02d4ada4d7cc4afb47e2571ec30c09bb106。
+- 上線前 Worker #124 3c228cfc-5501-4fcc-969c-d47ee1947443，部署 51fe2e7f-5a30-455f-861c-d8bbb297bd64，100%。Pages f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b 成功。D1 未見 0006 物件。GitHub 未列 CI 狀態，Cloudflare 分支版本 #129、#130 已上傳。下一步核對正式 Worker、套用 0006，之後 #7、#4。
+
 ### 2026-12-26 00:33 (UTC+7) [Codex] 帳號管理權限獨立修正，待店主驗收預覽
 
 - 後端 [Draft PR #8](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/8)，分支 `fix/owner-account-boundary`，從 `85c56183` 建立。實作 `dc48734efd7d854529ac7dc05c48189678c8e55c` 修改 `worker.js`、`tests/helpers.js`、`tests/owner-accounts.test.js`，限制老闆帳號操作並使受影響的舊登入失效。無新 migration。
