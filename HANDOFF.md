@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-26 01:52 (UTC+7) [Codex] Phase 3 正式 Pages 部署成功
+
+- 前端 #4 c4ad15fb3063ac17b19304935d684558ba649a2d，Pages ce815f38-badf-4ed8-8685-9fa4c79484e9 正式成功，回滾基準 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。app.js、profit.js、styles.css 線上逐位元相符，index.html 扣除 Pages 自動加入的分析標記後相符。前後端程式以各自 main 為準。
+- 後端 #7 7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c，部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7，#138 流量 100%，0006 已套用。正式 profit_sync_state 為 enabled=0、processed=0。下一步老闆登入「數據與毛利分析」按「立即同步」，若顯示「繼續同步」則續傳至完整同步。補成本、費率及支出，與 Profitario 對帳七日，差異 <1% 後再請示。正式 Shopify 首輪與真人客服驗證待辦。
+
 ### 2026-12-26 01:48 (UTC+7) [Codex] 後端 #7 正式部署及前端 #4 合併
 
 - 後端 #7 7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c 的 worker.js、profit/*、wrangler.jsonc 與 0006 已上線。Worker #138 02943c60-b149-4dcc-aff6-dc7866e07c01，部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7，100%，先前 #134。每小時整點排程已存在，首次由老闆手動同步。匿名報表請求 401。整合 69/69，遠端 GitHub 無列出檢查。
