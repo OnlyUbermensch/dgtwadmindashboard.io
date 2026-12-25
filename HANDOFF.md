@@ -4,6 +4,10 @@
 
 ## 目前進度
 
+### 2026-12-26 01:46 (UTC+7) [Codex] 正式 D1 0006 完成
+
+- 後端 #7 3bf3430b899d7bfcc55d5d22c541d70367978b6b 的 migrations/0006_profit_analytics.sql 已透過連接器套用至 dgtwcsbot-db，19 條成功，複查 9 表 9 索引與初始狀態 enabled=0。正式 Worker 部署 64982eba-54b4-4183-b306-86bca17c28bc，Pages f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。下一步合併 #7、驗證正式版本與排程，再處理前端 #4。
+
 ### 2026-12-26 00:54 (UTC+7) [Codex] 後端 #8 正式部署完成，0006 寫入遭拒
 
 - 後端 #8 ee87d02d4ada4d7cc4afb47e2571ec30c09bb106 於 00:53:26 (UTC+7) 部署 dgtwcsbot #134 bad4c79e-f4a6-47f9-8297-6ba65d884e9b，部署 ID 64982eba-54b4-4183-b306-86bca17c28bc，100% 流量。先前版本 #124。Pages 仍 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。
