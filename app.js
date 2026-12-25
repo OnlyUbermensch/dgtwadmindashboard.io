@@ -37,6 +37,13 @@
   const LIST_REFRESH_MS = 15000;
   const CHAT_REFRESH_MS = 10000;
   const SEARCH_DEBOUNCE_MS = 300;
+  const PERSONA_MAX_CHARS = 8000;
+  const PERSONA_LOCKED_FALLBACK = [
+    "工具呼叫與查單格式",
+    "轉人工標記規則",
+    "防亂猜底線",
+    "唯一 LINE 客服管道與保密紅線已鎖定於程式碼，不會被誤改",
+  ];
 
   const state = {
     apiBase: "",
@@ -47,7 +54,19 @@
     lineUsage: { push_count: 0, monthly_limit: 200 },
     rules: [],
     ruleCategoryFilter: "all",
+    rulesSubView: "rules",
     editingRuleId: "",
+    persona: {
+      active: null,
+      versions: [],
+      defaultContent: "",
+      lockedCoreSummary: PERSONA_LOCKED_FALLBACK.slice(),
+    },
+    personaSavedContent: "",
+    personaAvailable: true,
+    personaUnavailableMessage: "",
+    loadingPersona: false,
+    savingPersona: false,
     accounts: [],
     editingAccountId: "",
     userInstructions: [],
@@ -120,6 +139,24 @@
     ruleCategoryFilters: document.getElementById("ruleCategoryFilters"),
     ruleCount: document.getElementById("ruleCount"),
     ruleList: document.getElementById("ruleList"),
+    rulesSubTabs: document.getElementById("rulesSubTabs"),
+    rulesSubTabRules: document.getElementById("rulesSubTabRules"),
+    rulesSubTabPersona: document.getElementById("rulesSubTabPersona"),
+    rulesKnowledgePane: document.getElementById("rulesKnowledgePane"),
+    personaPane: document.getElementById("personaPane"),
+    personaActiveBadge: document.getElementById("personaActiveBadge"),
+    personaLockedList: document.getElementById("personaLockedList"),
+    personaUnavailable: document.getElementById("personaUnavailable"),
+    personaForm: document.getElementById("personaForm"),
+    personaTitleInput: document.getElementById("personaTitleInput"),
+    personaContentInput: document.getElementById("personaContentInput"),
+    personaCharCount: document.getElementById("personaCharCount"),
+    personaDirtyHint: document.getElementById("personaDirtyHint"),
+    personaUnsavedBadge: document.getElementById("personaUnsavedBadge"),
+    personaSaveBtn: document.getElementById("personaSaveBtn"),
+    personaResetBtn: document.getElementById("personaResetBtn"),
+    personaVersionCount: document.getElementById("personaVersionCount"),
+    personaVersionList: document.getElementById("personaVersionList"),
     addAccountBtn: document.getElementById("addAccountBtn"),
     accountCount: document.getElementById("accountCount"),
     accountList: document.getElementById("accountList"),
@@ -1302,6 +1339,11 @@
       return;
     }
     if (state.currentView === "rules") {
+      if (state.rulesSubView === "persona" && isOwnerUser()) {
+        await loadPersona();
+        showToast("已重新整理人設與語氣設定", "success");
+        return;
+      }
       await loadStoreRules();
       showToast("已重新整理店鋪規則", "success");
       return;
@@ -1403,6 +1445,7 @@
     state.messages = [];
     state.userInstructions = [];
     resetProductState();
+    resetPersonaState();
     setCurrentView("inbox");
     state.loginMode = "password";
     showLogin("");
@@ -1429,6 +1472,7 @@
     if (hasPermission("chat")) jobs.push(loadUsers(), loadCases());
     if (hasPermission("products")) jobs.push(loadProducts({ silent: true, countsOnly: true }));
     if (hasPermission("rules")) jobs.push(loadStoreRules({ silent: true }));
+    if (isOwnerUser()) jobs.push(loadPersona({ silent: true }));
     await Promise.all(jobs);
   }
 
@@ -1586,9 +1630,18 @@
       if (!tab) return;
       tab.hidden = !hasPermission(permission);
     });
+    applyPersonaGating();
   }
 
   function setCurrentView(view) {
+    if (
+      state.currentView === "rules"
+      && view !== "rules"
+      && state.rulesSubView === "persona"
+      && !confirmDiscardPersonaDraft()
+    ) {
+      return;
+    }
     const next = firstAllowedView(view);
     state.currentView = next;
     const tabs = [
@@ -1610,13 +1663,19 @@
     const hints = {
       inbox: "專注控制 AI 回覆方式・無人工回覆框",
       kb: "填寫授權、期限與發貨映像",
-      rules: "管理全店規則與全域知識",
+      rules: state.rulesSubView === "persona" && isOwnerUser()
+        ? "僅限老闆調整全店人設與語氣"
+        : "管理全店規則與全域知識",
       accounts: "管理後台帳號與權限",
     };
     els.topbarHint.textContent = hints[next] || hints.inbox;
     closeCreateCaseModal();
     if (next === "kb") loadProducts();
-    if (next === "rules") loadStoreRules();
+    if (next === "rules") {
+      applyPersonaGating();
+      if (state.rulesSubView === "persona" && isOwnerUser()) loadPersona();
+      else loadStoreRules();
+    }
     if (next === "accounts") loadAccounts();
   }
 
@@ -2215,6 +2274,358 @@
     }
   }
 
+  function personaCharCount(value) {
+    return Array.from(String(value || "")).length;
+  }
+
+  function normalizePersonaVersion(raw) {
+    const item = raw || {};
+    const restored = item.restoredFromVersion ?? item.restored_from_version;
+    return {
+      id: String(item.id || ""),
+      versionNumber: Number(item.versionNumber || item.version_number || 0),
+      title: String(item.title || "").trim(),
+      content: String(item.content || ""),
+      isActive: item.isActive === true || item.is_active === true,
+      createdBy: String(item.createdBy || item.created_by || "管理員"),
+      restoredFromVersion: restored == null || restored === "" ? null : Number(restored),
+      createdAt: item.createdAt || item.created_at || "",
+    };
+  }
+
+  function resetPersonaState() {
+    state.rulesSubView = "rules";
+    state.persona = {
+      active: null,
+      versions: [],
+      defaultContent: "",
+      lockedCoreSummary: PERSONA_LOCKED_FALLBACK.slice(),
+    };
+    state.personaSavedContent = "";
+    state.personaAvailable = true;
+    state.personaUnavailableMessage = "";
+    state.loadingPersona = false;
+    state.savingPersona = false;
+    if (els.personaTitleInput) els.personaTitleInput.value = "";
+    if (els.personaContentInput) els.personaContentInput.value = "";
+    applyPersonaGating();
+  }
+
+  function applyPersonaGating() {
+    const owner = isOwnerUser();
+    if (els.rulesSubTabs) els.rulesSubTabs.hidden = !owner;
+    if (els.rulesSubTabPersona) els.rulesSubTabPersona.hidden = !owner;
+    if (!owner && state.rulesSubView === "persona") state.rulesSubView = "rules";
+    const showPersona = owner && state.rulesSubView === "persona";
+    if (els.rulesKnowledgePane) els.rulesKnowledgePane.hidden = showPersona;
+    if (els.personaPane) els.personaPane.hidden = !showPersona;
+    if (els.rulesSubTabRules) {
+      els.rulesSubTabRules.classList.toggle("is-active", !showPersona);
+      els.rulesSubTabRules.setAttribute("aria-selected", showPersona ? "false" : "true");
+    }
+    if (els.rulesSubTabPersona) {
+      els.rulesSubTabPersona.classList.toggle("is-active", showPersona);
+      els.rulesSubTabPersona.setAttribute("aria-selected", showPersona ? "true" : "false");
+    }
+  }
+
+  function personaHasUnsavedChanges() {
+    if (!els.personaContentInput) return false;
+    const contentDirty = els.personaContentInput.value !== state.personaSavedContent;
+    const titleDirty = Boolean(els.personaTitleInput && els.personaTitleInput.value.trim());
+    return contentDirty || titleDirty;
+  }
+
+  function updatePersonaEditorMeta() {
+    if (!els.personaContentInput || !els.personaCharCount) return;
+    const count = personaCharCount(els.personaContentInput.value);
+    els.personaCharCount.textContent = `${count} / ${PERSONA_MAX_CHARS} 字`;
+    els.personaCharCount.classList.toggle("is-over", count > PERSONA_MAX_CHARS);
+    const dirty = personaHasUnsavedChanges();
+    if (els.personaDirtyHint) els.personaDirtyHint.hidden = !dirty;
+    if (els.personaUnsavedBadge) els.personaUnsavedBadge.hidden = !dirty;
+    if (els.personaSaveBtn) {
+      els.personaSaveBtn.disabled = state.savingPersona || !state.personaAvailable || count === 0 || count > PERSONA_MAX_CHARS;
+    }
+    if (els.personaResetBtn) {
+      els.personaResetBtn.disabled = state.savingPersona || !state.personaAvailable;
+    }
+  }
+
+  function renderPersonaLockedSummary() {
+    if (!els.personaLockedList) return;
+    clearNode(els.personaLockedList);
+    const items = (state.persona.lockedCoreSummary && state.persona.lockedCoreSummary.length)
+      ? state.persona.lockedCoreSummary
+      : PERSONA_LOCKED_FALLBACK;
+    items.forEach((text) => {
+      const li = document.createElement("li");
+      li.textContent = String(text || "");
+      els.personaLockedList.appendChild(li);
+    });
+  }
+
+  function fillPersonaEditor({ preserveDraft } = {}) {
+    const keepDraft = Boolean(preserveDraft && personaHasUnsavedChanges());
+    const active = state.persona.active;
+    const content = active && active.content ? active.content : (state.persona.defaultContent || "");
+    state.personaSavedContent = content;
+    if (!keepDraft) {
+      if (els.personaContentInput) els.personaContentInput.value = content;
+      if (els.personaTitleInput) els.personaTitleInput.value = "";
+    }
+    if (els.personaActiveBadge) {
+      els.personaActiveBadge.textContent = active && active.versionNumber
+        ? `目前生效：v${active.versionNumber}`
+        : "目前生效：系統預設";
+    }
+    updatePersonaEditorMeta();
+  }
+
+  function renderPersonaVersions() {
+    if (!els.personaVersionList) return;
+    clearNode(els.personaVersionList);
+    const versions = state.persona.versions.slice().sort((a, b) => b.versionNumber - a.versionNumber);
+    if (els.personaVersionCount) els.personaVersionCount.textContent = `${versions.length} 筆`;
+    if (!versions.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state compact";
+      empty.textContent = state.personaAvailable
+        ? "目前還沒有版本紀錄。儲存後會出現在這裡。"
+        : "版本紀錄暫時無法載入。";
+      els.personaVersionList.appendChild(empty);
+      return;
+    }
+    versions.forEach((item) => {
+      const row = document.createElement("article");
+      row.className = `persona-version-row${item.isActive ? " is-active" : ""}`;
+
+      const top = document.createElement("div");
+      top.className = "persona-version-top";
+      const badges = document.createElement("div");
+      badges.className = "badge-row";
+      badges.appendChild(makeBadge(`v${item.versionNumber}`, "badge badge-blue"));
+      if (item.isActive) badges.appendChild(makeBadge("目前生效", "badge badge-green"));
+      if (item.restoredFromVersion) {
+        badges.appendChild(makeBadge(`還原自 v${item.restoredFromVersion}`, "badge badge-purple"));
+      }
+      top.appendChild(badges);
+
+      const title = document.createElement("p");
+      title.className = "persona-version-title";
+      title.textContent = item.title || "未填寫修改備註";
+
+      const meta = document.createElement("p");
+      meta.className = "persona-version-meta";
+      const when = item.createdAt ? formatTaipeiTime(item.createdAt) : "時間未知";
+      meta.textContent = `${item.createdBy || "管理員"} · ${when}`;
+
+      const preview = document.createElement("p");
+      preview.className = "persona-version-preview";
+      preview.textContent = item.content || "（此版本沒有內容）";
+
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "查看完整內容";
+      const full = document.createElement("p");
+      full.className = "persona-version-full";
+      full.textContent = item.content || "（此版本沒有內容）";
+      details.append(summary, full);
+
+      row.append(top, title, meta, preview, details);
+
+      if (!item.isActive) {
+        const actions = document.createElement("div");
+        actions.className = "persona-version-actions";
+        const restoreBtn = document.createElement("button");
+        restoreBtn.type = "button";
+        restoreBtn.className = "btn btn-secondary";
+        restoreBtn.textContent = "一鍵還原此版本";
+        restoreBtn.disabled = !state.personaAvailable || state.savingPersona;
+        restoreBtn.addEventListener("click", () => restorePersonaVersion(item.versionNumber));
+        actions.appendChild(restoreBtn);
+        row.appendChild(actions);
+      }
+
+      els.personaVersionList.appendChild(row);
+    });
+  }
+
+  function renderPersonaView() {
+    applyPersonaGating();
+    renderPersonaLockedSummary();
+    if (els.personaUnavailable) {
+      els.personaUnavailable.hidden = state.personaAvailable;
+      els.personaUnavailable.textContent = state.personaUnavailableMessage;
+    }
+    const editorDisabled = !state.personaAvailable;
+    if (els.personaTitleInput) els.personaTitleInput.disabled = editorDisabled;
+    if (els.personaContentInput) els.personaContentInput.disabled = editorDisabled;
+    fillPersonaEditor({ preserveDraft: true });
+    renderPersonaVersions();
+  }
+
+  function applyPersonaPayload(data, { preserveDraft } = {}) {
+    const src = data || {};
+    const versions = unwrapList(src.versions || src, ["versions", "data", "items"])
+      .map(normalizePersonaVersion)
+      .filter((item) => item.versionNumber > 0);
+    const activeRaw = src.active || versions.find((item) => item.isActive) || null;
+    state.persona = {
+      active: activeRaw ? normalizePersonaVersion(activeRaw) : null,
+      versions,
+      defaultContent: String(src.defaultContent || src.default_content || state.persona.defaultContent || ""),
+      lockedCoreSummary: Array.isArray(src.lockedCoreSummary || src.locked_core_summary)
+        ? (src.lockedCoreSummary || src.locked_core_summary).map((item) => String(item))
+        : state.persona.lockedCoreSummary,
+    };
+    if (state.persona.active) {
+      state.persona.active.isActive = true;
+      state.persona.versions.forEach((item) => {
+        item.isActive = item.versionNumber === state.persona.active.versionNumber;
+      });
+    }
+    state.personaAvailable = true;
+    state.personaUnavailableMessage = "";
+    renderPersonaLockedSummary();
+    fillPersonaEditor({ preserveDraft });
+    renderPersonaVersions();
+    if (els.personaUnavailable) els.personaUnavailable.hidden = true;
+    if (els.personaTitleInput) els.personaTitleInput.disabled = false;
+    if (els.personaContentInput) els.personaContentInput.disabled = false;
+  }
+
+  function markPersonaUnavailable(error) {
+    const status = error && error.status;
+    state.personaAvailable = false;
+    if (status === 403) {
+      state.personaUnavailableMessage = "目前帳號沒有人設與語氣設定權限。店鋪規則仍可正常使用。";
+    } else if (status === 404) {
+      state.personaUnavailableMessage = "目前 API 尚未提供人設與語氣設定，店鋪規則仍可正常使用。";
+    } else {
+      state.personaUnavailableMessage = (error && error.message) || "人設與語氣設定暫時無法載入，店鋪規則仍可正常使用。";
+    }
+    renderPersonaView();
+  }
+
+  async function loadPersona({ silent } = {}) {
+    if (!isOwnerUser()) {
+      applyPersonaGating();
+      return;
+    }
+    if (state.loadingPersona) return;
+    state.loadingPersona = true;
+    try {
+      const data = await api("/admin/persona");
+      applyPersonaPayload(data, { preserveDraft: true });
+      applyPersonaGating();
+    } catch (error) {
+      if (error.status === 401) return;
+      if (error.status === 403 || error.status === 404) {
+        markPersonaUnavailable(error);
+        return;
+      }
+      if (!silent) showToast(error.message || "人設與語氣設定載入失敗", "error");
+      markPersonaUnavailable(error);
+    } finally {
+      state.loadingPersona = false;
+    }
+  }
+
+  function confirmDiscardPersonaDraft() {
+    if (!personaHasUnsavedChanges()) return true;
+    return window.confirm("人設與語氣尚有未儲存的變更，確定要離開嗎？");
+  }
+
+  function setRulesSubView(view) {
+    const next = view === "persona" && isOwnerUser() ? "persona" : "rules";
+    if (state.rulesSubView === "persona" && next !== "persona" && !confirmDiscardPersonaDraft()) return;
+    state.rulesSubView = next;
+    applyPersonaGating();
+    if (state.currentView === "rules") {
+      els.topbarHint.textContent = next === "persona"
+        ? "僅限老闆調整全店人設與語氣"
+        : "管理全店規則與全域知識";
+    }
+    if (next === "persona") loadPersona();
+    else loadStoreRules({ silent: true });
+  }
+
+  async function savePersona(event) {
+    if (event) event.preventDefault();
+    if (!isOwnerUser() || !state.personaAvailable || state.savingPersona) return;
+    const content = String(els.personaContentInput.value || "");
+    const title = String(els.personaTitleInput.value || "").trim();
+    const count = personaCharCount(content);
+    if (!content.trim()) {
+      showToast("請先填寫人設與語氣內容", "error");
+      return;
+    }
+    if (count > PERSONA_MAX_CHARS) {
+      showToast(`內容不可超過 ${PERSONA_MAX_CHARS} 字`, "error");
+      return;
+    }
+    state.savingPersona = true;
+    updatePersonaEditorMeta();
+    try {
+      const body = { content };
+      if (title) body.title = title;
+      const data = await api("/admin/persona", { method: "POST", body });
+      applyPersonaPayload(data);
+      showToast("已儲存為新版本並立即生效", "success");
+    } catch (error) {
+      if (error.status === 403 || error.status === 404) markPersonaUnavailable(error);
+      else if (error.status !== 401) showToast(error.message || "儲存人設與語氣失敗", "error");
+    } finally {
+      state.savingPersona = false;
+      updatePersonaEditorMeta();
+      renderPersonaVersions();
+    }
+  }
+
+  async function resetPersona() {
+    if (!isOwnerUser() || !state.personaAvailable || state.savingPersona) return;
+    if (!window.confirm("確定要還原為系統預設的人設與語氣？目前生效內容會被換成系統預設，並留下新的版本紀錄。")) return;
+    state.savingPersona = true;
+    updatePersonaEditorMeta();
+    try {
+      const data = await api("/admin/persona/reset", { method: "POST", body: {} });
+      applyPersonaPayload(data);
+      showToast("已還原為系統預設並立即生效", "success");
+    } catch (error) {
+      if (error.status === 403 || error.status === 404) markPersonaUnavailable(error);
+      else if (error.status !== 401) showToast(error.message || "還原系統預設失敗", "error");
+    } finally {
+      state.savingPersona = false;
+      updatePersonaEditorMeta();
+      renderPersonaVersions();
+    }
+  }
+
+  async function restorePersonaVersion(versionNumber) {
+    if (!isOwnerUser() || !state.personaAvailable || state.savingPersona) return;
+    const version = Number(versionNumber);
+    if (!version) return;
+    if (!window.confirm(`確定要一鍵還原 v${version}？系統會以該版本內容建立新的生效版本。`)) return;
+    state.savingPersona = true;
+    updatePersonaEditorMeta();
+    try {
+      const data = await api(`/admin/persona/versions/${encodeURIComponent(version)}/restore`, {
+        method: "POST",
+        body: {},
+      });
+      applyPersonaPayload(data);
+      showToast(`已還原 v${version} 並立即生效`, "success");
+    } catch (error) {
+      if (error.status === 403 || error.status === 404) markPersonaUnavailable(error);
+      else if (error.status !== 401) showToast(error.message || "還原版本失敗", "error");
+    } finally {
+      state.savingPersona = false;
+      updatePersonaEditorMeta();
+      renderPersonaVersions();
+    }
+  }
+
   function openRuleModal(rule) {
     state.editingRuleId = rule ? rule.id : "";
     els.ruleModalTitle.textContent = rule ? "編輯規則" : "新增規則";
@@ -2606,6 +3017,12 @@
     els.viewTabKb.addEventListener("click", () => setCurrentView("kb"));
     els.viewTabRules.addEventListener("click", () => setCurrentView("rules"));
     els.viewTabAccounts.addEventListener("click", () => setCurrentView("accounts"));
+    els.rulesSubTabRules.addEventListener("click", () => setRulesSubView("rules"));
+    els.rulesSubTabPersona.addEventListener("click", () => setRulesSubView("persona"));
+    els.personaForm.addEventListener("submit", savePersona);
+    els.personaResetBtn.addEventListener("click", resetPersona);
+    els.personaContentInput.addEventListener("input", updatePersonaEditorMeta);
+    els.personaTitleInput.addEventListener("input", updatePersonaEditorMeta);
     els.addRuleBtn.addEventListener("click", () => openRuleModal());
     els.ruleCancelBtn.addEventListener("click", closeRuleModal);
     els.ruleForm.addEventListener("submit", submitRuleForm);
@@ -2672,6 +3089,9 @@
     bindEvents();
     renderTags();
     setLeftMode("cases");
+    applyPersonaGating();
+    renderPersonaLockedSummary();
+    updatePersonaEditorMeta();
     setCurrentView("inbox");
     els.updatedByInput.placeholder = "管理員";
 

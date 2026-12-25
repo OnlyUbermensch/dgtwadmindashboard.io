@@ -323,35 +323,101 @@
     </section>
 
     <section id="rulesView" class="kb-view" hidden>
-      <div class="kb-toolbar">
-        <div class="kb-toolbar-main">
-          <div>
-            <h2>店鋪規則與全域知識</h2>
-            <p class="panel-sub">管理全店客服管道、政策、禁忌、FAQ 與全域規則。啟用中的規則會套用到後續 AI 回覆。</p>
+      <div id="rulesSubTabs" class="rules-subtabs" role="tablist" aria-label="店鋪規則子分頁" hidden>
+        <button id="rulesSubTabRules" class="rules-subtab is-active" type="button" role="tab" aria-selected="true" aria-controls="rulesKnowledgePane">店鋪規則與知識庫</button>
+        <button id="rulesSubTabPersona" class="rules-subtab" type="button" role="tab" aria-selected="false" aria-controls="personaPane">人設與語氣設定（僅限老闆）</button>
+      </div>
+
+      <div id="rulesKnowledgePane" class="rules-knowledge-pane">
+        <div class="kb-toolbar">
+          <div class="kb-toolbar-main">
+            <div>
+              <h2>店鋪規則與全域知識</h2>
+              <p class="panel-sub">管理全店客服管道、政策、禁忌、FAQ 與全域規則。啟用中的規則會套用到後續 AI 回覆。</p>
+            </div>
+            <div class="kb-toolbar-actions">
+              <button id="addRuleBtn" class="btn btn-primary" type="button">+ 新增規則</button>
+            </div>
           </div>
-          <div class="kb-toolbar-actions">
-            <button id="addRuleBtn" class="btn btn-primary" type="button">+ 新增規則</button>
+          <div id="ruleCategoryFilters" class="status-filters kb-status-filters" role="group" aria-label="規則分類篩選">
+            <button type="button" class="status-filter is-active" data-category="all">全部</button>
+            <button type="button" class="status-filter" data-category="contact">客服管道</button>
+            <button type="button" class="status-filter" data-category="policy">店鋪政策</button>
+            <button type="button" class="status-filter" data-category="prohibition">禁忌紅線</button>
+            <button type="button" class="status-filter" data-category="faq">常見問答</button>
+            <button type="button" class="status-filter" data-category="global_rule">全域規則</button>
           </div>
         </div>
-        <div id="ruleCategoryFilters" class="status-filters kb-status-filters" role="group" aria-label="規則分類篩選">
-          <button type="button" class="status-filter is-active" data-category="all">全部</button>
-          <button type="button" class="status-filter" data-category="contact">客服管道</button>
-          <button type="button" class="status-filter" data-category="policy">店鋪政策</button>
-          <button type="button" class="status-filter" data-category="prohibition">禁忌紅線</button>
-          <button type="button" class="status-filter" data-category="faq">常見問答</button>
-          <button type="button" class="status-filter" data-category="global_rule">全域規則</button>
+        <section class="panel rules-panel">
+          <div class="panel-head">
+            <div>
+              <h2>規則列表</h2>
+              <p class="panel-sub">可立即切換啟用狀態，或編輯／刪除規則</p>
+            </div>
+            <span id="ruleCount" class="count-pill">0 則</span>
+          </div>
+          <div id="ruleList" class="user-list" aria-label="店鋪規則列表"></div>
+        </section>
+      </div>
+
+      <div id="personaPane" class="persona-pane" hidden>
+        <div class="kb-toolbar persona-toolbar">
+          <div class="kb-toolbar-main">
+            <div>
+              <div class="persona-title-row">
+                <h2>人設與語氣設定</h2>
+                <span class="pill pill-amber">僅限老闆權限</span>
+                <span id="personaActiveBadge" class="pill pill-green">目前生效：尚未載入</span>
+              </div>
+              <p class="panel-sub">調整全店 AI 的人設與回覆語氣。儲存後會立即套用到後續回覆，並留下可還原的版本紀錄。</p>
+            </div>
+          </div>
+          <div id="personaLockedNotice" class="persona-locked-notice">
+            <p class="persona-locked-label">以下核心規則已鎖定於程式碼，不會被誤改</p>
+            <ul id="personaLockedList"></ul>
+          </div>
+          <p id="personaUnavailable" class="persona-unavailable" hidden></p>
+        </div>
+
+        <div class="persona-workspace">
+          <section class="panel persona-panel persona-editor-panel">
+            <div class="panel-head">
+              <div>
+                <h2>編輯人設與語氣</h2>
+                <p class="panel-sub">寫下希望 AI 遵守的人設、語氣與回覆方式</p>
+              </div>
+              <span id="personaUnsavedBadge" class="badge badge-amber" hidden>尚未儲存</span>
+            </div>
+            <form id="personaForm" class="persona-form">
+              <div class="persona-editor-scroll">
+                <label for="personaTitleInput">本次修改備註（選填）</label>
+                <input id="personaTitleInput" type="text" maxlength="120" placeholder="例如：語氣改親切、開頭先安撫" autocomplete="off">
+                <label for="personaContentInput">人設與語氣內容</label>
+                <textarea id="personaContentInput" rows="16" maxlength="8000" placeholder="請輸入全店 AI 的人設、語氣與回覆方式。"></textarea>
+                <div class="persona-editor-meta">
+                  <span id="personaCharCount" class="count-pill">0 / 8000 字</span>
+                  <span id="personaDirtyHint" class="persona-dirty-hint" hidden>有尚未儲存的變更</span>
+                </div>
+              </div>
+              <div class="persona-editor-actions">
+                <button id="personaSaveBtn" class="btn btn-primary btn-block" type="submit">儲存為新版本並立即生效</button>
+                <button id="personaResetBtn" class="btn btn-secondary btn-block" type="button">還原為系統預設</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel persona-panel persona-history-panel">
+            <div class="panel-head">
+              <div>
+                <h2>版本紀錄與一鍵還原</h2>
+                <p class="panel-sub">最新版本排在最上方，可預覽內容並還原舊版</p>
+              </div>
+              <span id="personaVersionCount" class="count-pill">0 筆</span>
+            </div>
+            <div id="personaVersionList" class="user-list" aria-label="人設版本紀錄"></div>
+          </section>
         </div>
       </div>
-      <section class="panel rules-panel">
-        <div class="panel-head">
-          <div>
-            <h2>規則列表</h2>
-            <p class="panel-sub">可立即切換啟用狀態，或編輯／刪除規則</p>
-          </div>
-          <span id="ruleCount" class="count-pill">0 則</span>
-        </div>
-        <div id="ruleList" class="user-list" aria-label="店鋪規則列表"></div>
-      </section>
     </section>
 
     <section id="accountsView" class="kb-view" hidden>
