@@ -132,6 +132,8 @@
     lineUsageBadge: document.getElementById("lineUsageBadge"),
     viewTabRules: document.getElementById("viewTabRules"),
     viewTabAccounts: document.getElementById("viewTabAccounts"),
+    viewTabProfit: document.getElementById("viewTabProfit"),
+    profitView: document.getElementById("profitView"),
     rulesView: document.getElementById("rulesView"),
     accountsView: document.getElementById("accountsView"),
     userInstructionList: document.getElementById("userInstructionList"),
@@ -350,6 +352,8 @@
   }
 
   function clearSession() {
+    closeProfit();
+    els.viewTabProfit.hidden = true;
     state.token = "";
     state.user = null;
     sessionStorage.removeItem(SESSION_KEY);
@@ -391,6 +395,7 @@
       username: String(src.username || src.name || ""),
       display_name: String(src.display_name || src.displayName || src.name || src.username || "管理員"),
       role: String(src.role || (src.is_master || src.isMaster ? "owner" : "admin")),
+      profitOwner: src.role === "owner",
       permissions,
       is_active: src.is_active !== false && src.active !== false,
       is_master: src.is_master === true || src.isMaster === true,
@@ -1332,6 +1337,10 @@
   }
 
   async function refreshAll() {
+    if (state.currentView === "profit" && canSeeProfit()) {
+      await disposeProfit?.refresh();
+      return;
+    }
     await loadLineUsage({ silent: true });
     if (state.currentView === "kb") {
       await loadProducts();
@@ -1607,6 +1616,7 @@
   }
 
   function firstAllowedView(preferred) {
+    if (preferred === "profit" && canSeeProfit()) return preferred;
     const order = [
       ["inbox", "chat"],
       ["kb", "products"],
@@ -1620,6 +1630,7 @@
   }
 
   function applyPermissionTabs() {
+    els.viewTabProfit.hidden = !canSeeProfit();
     const map = [
       [els.viewTabInbox, "chat"],
       [els.viewTabKb, "products"],
@@ -1631,6 +1642,18 @@
       tab.hidden = !hasPermission(permission);
     });
     applyPersonaGating();
+  }
+
+  let disposeProfit;
+  function canSeeProfit() {
+    return state.user?.role === "owner" && state.user.profitOwner === true;
+  }
+
+  function closeProfit() {
+    disposeProfit?.();
+    disposeProfit = null;
+    els.profitView.hidden = true;
+    els.profitView.replaceChildren();
   }
 
   function setCurrentView(view) {
@@ -1649,6 +1672,7 @@
       [els.viewTabKb, "kb"],
       [els.viewTabRules, "rules"],
       [els.viewTabAccounts, "accounts"],
+      [els.viewTabProfit, "profit"],
     ];
     tabs.forEach(([tab, name]) => {
       if (!tab) return;
@@ -1660,7 +1684,15 @@
     els.kbView.hidden = next !== "kb";
     els.rulesView.hidden = next !== "rules";
     els.accountsView.hidden = next !== "accounts";
+    if (next === "profit" && canSeeProfit()) {
+      els.profitView.hidden = false;
+      disposeProfit ??= window.createProfitView(els.profitView, (path, options) => {
+        if (!canSeeProfit()) throw new Error("僅限老闆");
+        return api("/admin/profit/" + path, options);
+      });
+    } else closeProfit();
     const hints = {
+      profit: "老闆專用・台北時間・新台幣",
       inbox: "專注控制 AI 回覆方式・無人工回覆框",
       kb: "填寫授權、期限與發貨映像",
       rules: state.rulesSubView === "persona" && isOwnerUser()
@@ -3017,6 +3049,7 @@
     els.viewTabKb.addEventListener("click", () => setCurrentView("kb"));
     els.viewTabRules.addEventListener("click", () => setCurrentView("rules"));
     els.viewTabAccounts.addEventListener("click", () => setCurrentView("accounts"));
+    els.viewTabProfit.addEventListener("click", () => setCurrentView("profit"));
     els.rulesSubTabRules.addEventListener("click", () => setRulesSubView("rules"));
     els.rulesSubTabPersona.addEventListener("click", () => setRulesSubView("persona"));
     els.personaForm.addEventListener("submit", savePersona);
