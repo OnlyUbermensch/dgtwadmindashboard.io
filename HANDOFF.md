@@ -4,6 +4,14 @@
 
 ## 目前進度
 
+### 2026-12-26 00:39 (UTC+7) [Codex] Phase 4 與 Phase 6 方向已確認，文件待審查
+
+- 後端 [Draft PR #9](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/9) 路線圖提交 `9b719fce8195ee0f54f6d754fd36fedaa1721b3e`，基於 #7 `3bf3430b`。前端 [Draft PR #5](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/5) 路線圖提交 `a018aae9511cd0f170ebbb303f53f9ef2d084427`，基於 #4 `d4207565`。
+- 兩邊的 `docs/phase4-6-software-library` 均以 `feat/phase3-profit-attribution` 為目標，只更新 `MASTER_PLAN.md` 並追加本筆 `HANDOFF.md`。Phase 3 與帳號權限修正各自審查。基底變更後應重新核對文件差異及最新 head。
+- 保留既有 Stripe 訂閱並整合唯讀報表。先核對 EDP 歷史交付與顧客歸屬，規劃「我的軟體庫」、互動教學及無金鑰離線 PDF，再分階段模擬補貨、試行按單取貨及限額內自動補貨。
+- 已核對兩邊階段表、五項 EDP 停用條件及既有 Phase 3、5 範圍。未驗證實際匯出完整性、訂閱關聯、續訂交付方式或採購接口。未執行遷移、採購、發貨、停用、合併或正式部署，無新增正式部署 ID。
+- 下一步先確認測試隔離，另案核對資料權限及去識別欄位。有效授權仍有缺口時須保留 EDP。文件 PR 不授權上線。
+
 ### 2026-12-26 00:33 (UTC+7) [Codex] 帳號管理權限獨立修正，待店主驗收預覽
 
 - 後端 [Draft PR #8](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/8)，分支 `fix/owner-account-boundary`，從 `85c56183` 建立。實作 `dc48734efd7d854529ac7dc05c48189678c8e55c` 修改 `worker.js`、`tests/helpers.js`、`tests/owner-accounts.test.js`，限制老闆帳號操作並使受影響的舊登入失效。無新 migration。
