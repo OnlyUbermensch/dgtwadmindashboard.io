@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-26 00:54 (UTC+7) [Codex] 後端 #8 正式部署完成，0006 寫入遭拒
+
+- 後端 #8 ee87d02d4ada4d7cc4afb47e2571ec30c09bb106 於 00:53:26 (UTC+7) 部署 dgtwcsbot #134 bad4c79e-f4a6-47f9-8297-6ba65d884e9b，部署 ID 64982eba-54b4-4183-b306-86bca17c28bc，100% 流量。先前版本 #124。Pages 仍 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。
+- #7 3bf3430b 的 migrations/0006_profit_analytics.sql 透過 Cloudflare 連接器執行遭拒（7500），複查正式 D1 無新增目標物件。尚未合併 #7 與前端 #4。下一步確認授權的執行方式，重新檢查 schema 後再執行，未完成前勿上線分析功能。
+
 ### 2026-12-26 00:53 (UTC+7) [Codex] 正式上線核准與帳號權限修正 #8 合併
 
 - 店主已核准 #8 141b56bde60038b66322d77e3d1f29687bfe6386、#7 3bf3430b899d7bfcc55d5d22c541d70367978b6b、前端 #4 d420756541c73e9cef04d649cd241d4e32d55cd7，含 0006、每小時同步、合併與正式部署。三案轉 Ready。#8 worker.js 與測試已合併 ee87d02d4ada4d7cc4afb47e2571ec30c09bb106。
