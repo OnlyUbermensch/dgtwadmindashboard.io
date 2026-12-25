@@ -4,6 +4,13 @@
 
 ## 目前進度
 
+### 2026-12-26 00:33 (UTC+7) [Codex] 帳號管理權限獨立修正，待店主驗收預覽
+
+- 後端 [Draft PR #8](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/8)，分支 `fix/owner-account-boundary`，從 `85c56183` 建立。實作 `dc48734efd7d854529ac7dc05c48189678c8e55c` 修改 `worker.js`、`tests/helpers.js`、`tests/owner-accounts.test.js`，限制老闆帳號操作並使受影響的舊登入失效。無新 migration。
+- Phase 3 後端 #7 及前端 #4 交接前 head 分別為 `65c879f182531153ac7e13564734bcf2dc0582b8`、`1dd5157ec5f93aeb227bce63205b29768e22ac85`。本次只同步三個 Draft PR 的 `HANDOFF.md`。#8 未包含 #7 的功能或排程。以各 PR 最新 head 為簽核依據。
+- PASS：#8 單獨 61/61，與 #7 在本機合併測試 69/69，兩次 Wrangler dry-run 和 7 條財務路由的角色轉換檢查均通過。另以 100 筆合成訂單重跑兩輪，未重複計入收款及成本。遠端 CI、真實商店授權與正式用量未驗證。
+- 無遠端 0006、正式帳號變更或新正式部署 ID，最新正式版本仍見下方交接基準。預覽只用合成資料。下一步由店主直接驗收，不需其他 AI 審查。待店主明確同意三個 head、0006、排程和正式部署後才可上線。先檢查 CI、回滾目標與額度，再處理 #8、#7 與前端 #4。上線後保留 Profitario 進行七日對帳。
+
 ### 2026-12-25 23:44 (UTC+7) [Codex] GitHub 前端授權已恢復，兩個 Draft PR 已開放審查
 
 - 先前 403 已解除。前端 [PR #4](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/4) 的 GitHub 實作 commit `cde7275cdbe0cdc9cf2b015699b6c6792c91d2b2`，基於 `a4d54990`。變更 `index.html`、`app.js`、`profit.js`、`styles.css`、`MASTER_PLAN.md`、`HANDOFF.md`。Git tree 與本機 `7f594c10` 完全相同，無需另套補丁。
