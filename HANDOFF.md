@@ -4,6 +4,10 @@
 
 ## 目前進度
 
+### 2026-12-26 01:53 (UTC+7) [Codex] 兩邊正式部署交接 Draft PR 已開
+
+- 後端 #10 274339fc7f98d24d592da28ed290dae7393cf0c8、前端 #6 d4328b13104c73fb82cb8cf8c3b99c358709ea6f 只改 HANDOFF.md。#8、#7、#4 已合併，D1 0006 完成。正式 Worker e67bf5f6-0c21-4122-b042-b4b0772a39b7，Pages ce815f38-badf-4ed8-8685-9fa4c79484e9。後續請以這兩份交接分支最新紀錄為準，老闆首次手動同步後驗證排程與七日對帳。
+
 ### 2026-12-26 01:52 (UTC+7) [Codex] Phase 3 正式 Pages 部署成功
 
 - 前端 #4 c4ad15fb3063ac17b19304935d684558ba649a2d，Pages ce815f38-badf-4ed8-8685-9fa4c79484e9 正式成功，回滾基準 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。app.js、profit.js、styles.css 線上逐位元相符，index.html 扣除 Pages 自動加入的分析標記後相符。前後端程式以各自 main 為準。
