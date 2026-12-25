@@ -4,6 +4,13 @@
 
 ## 目前進度
 
+### 2026-12-25 23:44 (UTC+7) [Codex] GitHub 前端授權已恢復，兩個 Draft PR 已開放審查
+
+- 先前 403 已解除。前端 [PR #4](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/4) 的 GitHub 實作 commit `cde7275cdbe0cdc9cf2b015699b6c6792c91d2b2`，基於 `a4d54990`。變更 `index.html`、`app.js`、`profit.js`、`styles.css`、`MASTER_PLAN.md`、`HANDOFF.md`。Git tree 與本機 `7f594c10` 完全相同，無需另套補丁。
+- 後端 [PR #7](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/7) 實作 `abbdb674f5ce311e6ce59896feadcb1e4cdc77ce`，本次交接前 head `72fef74821bec3aba8eafbc9206a896e933c6366`。兩個 repo 的 `feat/phase3-profit-attribution` 都已包含 Phase 5 原生 Marketing 決策與正式基準補登。本次開 PR 後只追加兩份 `HANDOFF.md`，審查請以各 PR 最新 head SHA 為準。
+- 已重驗前端語法、差異與後端 60/60 測試。遠端 D1 仍以已交接的 0005 為基準，未執行 0006 或手動部署，無新增正式 Worker 或 Pages 部署 ID。未啟動正式同步，未取消 Profitario。
+- 下一步：核對雙方最新 head 及必要 CI，另案確認非老闆無法取得或修改老闆身分，驗證 Shopify 權限、免費額度與隔離預覽。正式 0006、排程、合併、部署須另經店主明確批准。
+
 ### 2026-12-25 23:39 (UTC+7) [Codex] 前端本機交付與後端 #7 文件同步
 
 - 前端本機實作 `da7f5a2b537cf5653733427e3bc1a0a30fbc36bb`，六個檔案見下方。已在 `a4d54990` 乾淨索引驗證補丁，套用後 Git tree 完全一致。前端 PR 尚未建立。本筆僅更新雙方 HANDOFF.md，後端 PR #7 實作 `abbdb674`。
