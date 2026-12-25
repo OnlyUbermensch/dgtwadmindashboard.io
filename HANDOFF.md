@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-26 01:48 (UTC+7) [Codex] 後端 #7 正式部署及前端 #4 合併
+
+- 後端 #7 7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c 的 worker.js、profit/*、wrangler.jsonc 與 0006 已上線。Worker #138 02943c60-b149-4dcc-aff6-dc7866e07c01，部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7，100%，先前 #134。每小時整點排程已存在，首次由老闆手動同步。匿名報表請求 401。整合 69/69，遠端 GitHub 無列出檢查。
+- 前端 #4 c4ad15fb3063ac17b19304935d684558ba649a2d 合併，index.html、app.js、profit.js、styles.css 與 _headers 已比對。Pages 基準 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b，下一步檢查與部署正式 Pages，確認老闆登入後啟動同步。
+
 ### 2026-12-26 01:46 (UTC+7) [Codex] 正式 D1 0006 完成
 
 - 後端 #7 3bf3430b899d7bfcc55d5d22c541d70367978b6b 的 migrations/0006_profit_analytics.sql 已透過連接器套用至 dgtwcsbot-db，19 條成功，複查 9 表 9 索引與初始狀態 enabled=0。正式 Worker 部署 64982eba-54b4-4183-b306-86bca17c28bc，Pages f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。下一步合併 #7、驗證正式版本與排程，再處理前端 #4。
