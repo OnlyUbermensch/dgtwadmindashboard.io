@@ -4,6 +4,13 @@
 
 ## 目前進度
 
+### 2026-12-26 21:03 (UTC+7) [Codex] 結案後改由 AI 依案件狀態生成回覆，取代前版固定簡答
+
+- [後端 Draft PR #13](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/13) `d8309d54251a24c477042fdf85c7289fa0fe0c86` 更新 `worker.js`、`tests/cases.test.js`、`MASTER_PLAN.md`。[前端 Draft PR #10](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/10) `5624576bec31d6986fc32e52341a6fe51795bcc9` 更新 `app.js`、`MASTER_PLAN.md`。兩邊另同步 `HANDOFF.md`。簽核以最新 PR head 為準。
+- 進入 AI 流程時查 D1，進行中案件優先，已結案只傳狀態和判斷原則，不傳舊案筆記、編號及結案前對話。問候和道謝也使用模型，保留防誤開案。對話頁依該次回覆記錄標示已帶入結案狀態，可糾正。已儲存的單客及全店規則隨下次請求載入，不自動訓練。靜態 SYSTEM_PROMPT、預設語氣與 Push 發送邏輯未改。模型用量隨實際請求增加。
+- PASS 隔離 Node 80/80，包含重開、結案、無案件、同一句道謝在糾正前後的模型輸入與回傳。Chrome 320/375/390/844/1440px 合成資料、Wrangler 無綁定 dry-run 通過。未呼叫真實 LINE 或模型，實際措辭、正式建置、手機實機未驗證。前版 Miniflare 直接載入限制仍待核對。
+- 本次無新 migration、合併或部署，0010 仍只在隔離環境。上次交接正式 D1 0006、Worker 部署 `e67bf5f6-0c21-4122-b042-b4b0772a39b7`、Pages `0c4d5cd8-1f15-4b41-a18c-1c99eaab0889`，本次未連正式環境。下一步等店主確認動態案件資訊與兩個最新 head，核對 CI、回滾目標與遷移序號，另經核准後才發布 0010、Worker、Pages。
+
 ### 2026-12-26 19:51 (UTC+7) [Codex] 老闆單客 LINE Push 與結案後簡答，待店主預覽
 
 - 分支 `feat/owner-line-push-and-case-closure`。後端 [Draft PR #13](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/13) 實作 `6ed5857d6235330ce4258422d87cded7ef4194ee`，變更 `worker.js`、`owner-line-push.js`、`migrations/0010_owner_line_push.sql`、`tests/cases.test.js`、`tests/owner-line-push.test.js`、`MASTER_PLAN.md`。前端 [Draft PR #10](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/10) 實作 `b7e2084bcad2985a7957431f2a25a0ef521f8f1d`，變更 `app.js`、`index.html`、`styles.css`、`MASTER_PLAN.md`。開 PR 後同步兩邊 `HANDOFF.md`，簽核以最新 head 為準。
