@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-27 06:35 (UTC+7) [Codex] Phase 3.5 分段啟用 Shopify App
+- 已依授權在指定商店安裝 DGTW Profit Analytics。後端 #15 改為先啟用入口，提交 39a68fccebcbfa224fbf2c8d7b7e365c5b62906a，修改 worker.js、profit/api.js、profit/shopify.js、tests/profit*.test.js。對照 main，worker.js 僅新增 import 與路由，SYSTEM_PROMPT 未變。隔離測試通過 97 項。
+- 前端 #12 2a6bd08846f48c5f113d5b6607307d5e631fb9e2 保持草稿。正式 Worker 版本 b2eb3835-8938-47e0-b490-6e2711d9252d，部署 2f8de734-f301-4a3b-a09b-ae237b914d89。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，無 D1 migration。先前設定寫入因版本不符被拒，未生效。
+- 下一步先合併 #15、完成正式加密設定與店主身分驗收，保留 Dashboard 原操作。驗收後另開後端唯讀 PR，移除初始綁定提示，最後發布 #12。
+
 ### 2026-12-27 00:07 (UTC+7) [Codex] 店主授權分段發布，正式版保留原功能
 
 - 已核對啟用中的老闆個人帳號。正式 Worker 仍為 #161，部署 2f8de734-f301-4a3b-a09b-ae237b914d89。Pages 仍為 c5722a17-c7dc-46a7-aecb-772ba3b09484。未執行 D1 遷移。Cloudflare 回報 10215，帳號對應尚未套用。
