@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-27 00:07 (UTC+7) [Codex] 店主授權分段發布，正式版保留原功能
+
+- 已核對啟用中的老闆個人帳號。正式 Worker 仍為 #161，部署 2f8de734-f301-4a3b-a09b-ae237b914d89。Pages 仍為 c5722a17-c7dc-46a7-aecb-772ba3b09484。未執行 D1 遷移。Cloudflare 回報 10215，帳號對應尚未套用。
+- 後端 #15 `0846a00b6dc58c081fb0239f40e427d313d42979` 與前端 #12 `84273403f31f894c3a513a8d4d7b15260b8d3568` 的原有功能分支尚未上線。隔離分段版保留原 Dashboard 操作，新增 App 入口與店主核對，worker.js 僅新增匯入及路由，profit/api.js、profit/shopify.js、tests/profit*.test.js 已於本機驗證。97/97 及無綁定 dry-run 通過。
+- 自動審核暫擋上傳完整 worker.js，分段版尚未提交，SYSTEM_PROMPT 零差異。下一步取得確認並完成分段發布，設定加密欄位，驗收後才關閉舊設定。勿直接部署此版草稿。
+
 ### 2026-12-26 23:52 (UTC+7) [Codex] Shopify 安裝完成，尚未切換
 
 - 店主要求安裝並在驗收後才正式切換。已在目標商店建立及安裝 DGTW Profit Analytics，版本 dgtw-profit-analytics-1 (1312879837185) Active。App 路徑 /shopify/profit，Shopify 管理安裝，無額外商品或訂單寫入授權。安裝後商店導覽已顯示 App，內嵌頁暫為舊版 Worker 的 OK，未通過驗收。
