@@ -4,6 +4,16 @@
 
 ## 目前進度
 
+### 2026-12-26 23:32 (UTC+7) [Codex] Phase 3.5｜Profit Analytics 草稿，請勿自動部署
+
+- [後端 Draft PR #15](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/15) `f602d2cf2626c580837ebb36ea771aa455e2be6a` 更新 worker.js、profit/api.js、profit/shopify.js、profit/shopify-ui.js、profit/SHOPIFY_APP.md、tests/profit.test.js、tests/profit-app.test.js。
+- [前端 Draft PR #12](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/12) `07abe1347009af47d2ff70044713eb32e520c56e` 更新 app.js、profit.js、styles.css。
+- 兩邊 HANDOFF.md 已同步，Passkey 上線交接提交 `7111ffce111b83bc86bd245d89818733a46f0712` 及 `2b36c3f987ea5400a62043414ca905255e18918f`。正式 Worker #161 部署 2f8de734-f301-4a3b-a09b-ae237b914d89，Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，最新套用 0009，已保留 0010、0011。
+- 後端以 Shopify App Bridge 及線上交換確認當前商店老闆，再核對已連結的 D1 個人帳號仍啟用且角色為 owner。成本、費率、廣告與支出、手動同步及 CSV 僅限 App。Dashboard 只讀總覽及同步狀態，含主權杖在內均無法使用設定或寫入路徑。保留每小時排程及成本快照。
+- 前端保留日期、日週月、商品、訂單、金流及行銷歸因查詢，加入排行圖。客服功能不受影響。SYSTEM_PROMPT 沒有異動。
+- 隔離測試 97/97、無綁定 dry-run、320 / 390 / 1440 像素模擬 Dashboard 與 Shopify 嵌入頁操作通過。未測實際安裝、真人帳號交換、實機下載與真實同步。
+- 尚未切換正式環境，無新遷移、商店操作或設定變更。下一步先核准及完成獨立環境安裝、店主對應及驗收，確認設定能接手再核准發布。不可單獨合併，否則原本設定入口會中斷。正式版本與回滾基準見下方 Passkey 發布紀錄。
+
 ### 2026-12-26 23:25 (UTC+7) [Codex] 老闆個人帳號 Passkey 正式發布
 
 - 2026-12-26 23:24 (UTC+7) [Codex] 後端 #11 `070b6618a78f5d742870d75485d167240dfa663f` 合併為 `d6dfcf3bd4507975832604c55cf299f2157ae375`，main 建置 ac3f40b7-79f9-40f7-9fce-283ad81b328c 成功，Worker dgtwcsbot 部署 2f8de734-f301-4a3b-a09b-ae237b914d89，版本 #161 b2eb3835-8938-47e0-b490-6e2711d9252d，100% 流量。首頁 200，匿名讀取密鑰清單、案件和 Push 預覽皆 401。
