@@ -4,6 +4,17 @@
 
 ## 目前進度
 
+### 2026-12-26 17:57 (UTC+7) [Codex] 同步正式發布紀錄
+
+- 前端 [Draft PR #9](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/9) 初始提交 `6c80e4f63e06e5671d7f8fb5cf60ee3e29d99e64`，後端 [Draft PR #12](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/12) 原交接 `fb545723a87eacd944156381e6f4482660f5731a`。兩份 PR 都只修改 `HANDOFF.md`。下一步由店主決定是否合併文件，後端合併可能觸發 Worker 建置。此次無額外部署或 migration。
+
+### 2026-12-26 17:56 (UTC+7) [Codex] 對話糾正已在正式 Pages 上線
+
+- 店主核准前端 [PR #8](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/8) 的 `15da8e21325cd28dbec564f88f2a5e98c49e93fa`，已合併至 main `f7bd01b14b08b0ba8df765e4d76e81acd1fa6365`。變更 `app.js`、`index.html`、`styles.css`、`HANDOFF.md`，修正全店及單客糾正欄位與手機、桌機視窗。只上傳四個靜態檔案及 `_headers`。
+- Pages `dgtwcsbot-admindashboard` 正式部署 `0c4d5cd8-1f15-4b41-a18c-1c99eaab0889` 成功，前版回滾目標 `ce815f38-badf-4ed8-8685-9fa4c79484e9`。PASS 正式網址四個檔案 HTTP 200，兩個 JS 和 CSS 完全相符，HTML 只多出 Cloudflare Pages Analytics 插入片段，安全標頭已回傳。GitHub 未列出 CI 檢查。
+- 後端 main `7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c`，Worker 部署 `e67bf5f6-0c21-4122-b042-b4b0772a39b7`，版本 `02943c60-b149-4dcc-aff6-dc7866e07c01` 仍為 100%。未部署 Worker，沒有 D1 migration、正式資料寫入或 LINE 傳送。
+- UNVERIFIED 正式登入後的真實寫入及手機實機鍵盤。下一步由店主在下次實際糾正時確認效果。Push 用途、結案後的回覆處理另行確認。回滾 Pages 不會還原已儲存的規則。
+
 ### 2026-12-26 16:15 (UTC+7) [Codex] Dashboard 對話糾正修正，待店主確認
 
 - 前端 [Draft PR #8](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/8)，分支 `fix/dashboard-corrections`，基準 `c4ad15fb3063ac17b19304935d684558ba649a2d`，程式 `7da1cd8efd1b5a2b41dc6d3531455456679df499`。修改 `app.js`、`index.html`、`styles.css`。全店和單客傳送 `content`，單客帶 `line_user_id`，移除原始回覆。提醒單客文字覆蓋、收合原文、視窗縮放、表單內捲動與固定送出列。
