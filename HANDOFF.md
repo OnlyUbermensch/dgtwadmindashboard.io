@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-26 23:22 (UTC+7) [Codex] 老闆個人帳號 Passkey 發布準備與正式 0009
+
+- 店主指示上線。後端 #11 `0b4139240068c7332fde76cdbfcbe9e81ee15a65` 整合 worker.js、passkeys.js、package.json、package-lock.json、tests/passkeys.test.js 及 migrations/0009_admin_passkeys.sql。前端 #7 `dd296bcca1d593c8332c3679d33fcc93bf38c85b` 整合 app.js、index.html、passkeys.js、styles.css。保留後端 #13、前端 #10 的 LINE Push 與結案交接，兩邊 HANDOFF.md 補齊前次紀錄。
+- 正式 dgtwcsbot-db 僅套用 0009，驗證兩表、四索引、兩個清理觸發器與登入關聯欄位。未改帳號與既有登入方式。個人老闆帳號啟用後才能在「個人安全」註冊，主權杖不能綁定。未驗證真實裝置。
+- Node 92/92、無綁定 dry-run、隔離 workerd 與 Chrome 虛擬驗證器 320 / 390 / 1440 通過。分支建置 29bcecb3-b355-4c0c-b6b2-af6f87c39e64 成功。下一步核對最新建置再依序發布 Worker、Pages。回滾基準 Pages 434ac58b-cf3a-402c-8ad1-75bd2ce6f88f，Worker 部署 b3a8348c-f724-40cc-a4c2-729e69601e18、版本 2714525b-583c-42ca-ae78-1679f58a0565，保留 D1 結構。Profit Analytics 僅核准開草稿，未包含於此次發布。
+
 ### 2026-12-26 21:42 (UTC+7) [Codex] 結案交接與單客 LINE Push，店主已要求直接發布
 
 - 後端 PR #13 `0e09663b77d4bc7b4f0f5aad738a829733a32386` 更新 worker.js、tests/cases.test.js、tests/helpers.js、新增 migrations/0011_case_ai_handoff.sql。前端 PR #10 `aa230141b96d40b9a9d7d1595b574748f914ec2a` 更新 app.js、index.html、styles.css。這次交接規格取代舊版僅提供案件狀態的說明。SYSTEM_PROMPT 及預設語氣未變。
