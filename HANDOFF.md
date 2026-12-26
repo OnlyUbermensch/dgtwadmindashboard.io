@@ -4,6 +4,14 @@
 
 ## 目前進度
 
+### 2026-12-26 19:51 (UTC+7) [Codex] 老闆單客 LINE Push 與結案後簡答，待店主預覽
+
+- 分支 `feat/owner-line-push-and-case-closure`。後端 [Draft PR #13](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/13) 實作 `6ed5857d6235330ce4258422d87cded7ef4194ee`，變更 `worker.js`、`owner-line-push.js`、`migrations/0010_owner_line_push.sql`、`tests/cases.test.js`、`tests/owner-line-push.test.js`、`MASTER_PLAN.md`。前端 [Draft PR #10](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/10) 實作 `b7e2084bcad2985a7957431f2a25a0ef521f8f1d`，變更 `app.js`、`index.html`、`styles.css`、`MASTER_PLAN.md`。開 PR 後同步兩邊 `HANDOFF.md`，簽核以最新 head 為準。
+- 僅老闆可對已有對話的單一客人預覽及確認傳訊。核對收件人、內容、LINE 與本站預估額度，D1 預留並防重送。結果不明先查證，不自動重送。人工發送不改 AI 模式。結案後不帶入舊對話或舊案筆記，簡單道謝直接簡答，遇新問題正常處理。靜態 SYSTEM_PROMPT 和預設語氣未改。
+- PASS 隔離 Node 78/78、Chrome 320/390/844/1440px、375px 非老闆、可用高度 300px、Wrangler 無綁定 dry-run。Miniflare 直接載入 main 與本分支皆因既有 DEFAULT_PERSONA_TONE 具名匯出失敗，測試入口僅轉出預設處理器後 D1 測試通過。UNVERIFIED 正式建置、實機鍵盤及真實 LINE。額度可能受 LINE 更新延遲影響，受理不等於送達。
+- 未合併、未發真實訊息。正式 D1 沿用 0006，0010 僅在隔離測試使用。無新部署 ID。上次正式紀錄見後端 #12、前端 #9，後端 main `7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c`，Worker `02943c60-b149-4dcc-aff6-dc7866e07c01`，部署 `e67bf5f6-0c21-4122-b042-b4b0772a39b7`，前端 main `f7bd01b14b08b0ba8df765e4d76e81acd1fa6365`，Pages `0c4d5cd8-1f15-4b41-a18c-1c99eaab0889`。本次未連正式環境。
+- 下一步等店主驗收並核准最新 head、正式 0010 與發布影響。核對必要檢查、建置、回滾版本及遷移序號，再按 0010、Worker、Pages 順序處理。勿順帶套用未批准的 0007–0009。回滾先 Pages 再 Worker，保留紀錄。先前 Passkey PR 後端 #11、前端 #7 仍獨立。
+
 ### 2026-12-26 16:15 (UTC+7) [Codex] Dashboard 對話糾正修正，待店主確認
 
 - 前端 [Draft PR #8](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/8)，分支 `fix/dashboard-corrections`，基準 `c4ad15fb3063ac17b19304935d684558ba649a2d`，程式 `7da1cd8efd1b5a2b41dc6d3531455456679df499`。修改 `app.js`、`index.html`、`styles.css`。全店和單客傳送 `content`，單客帶 `line_user_id`，移除原始回覆。提醒單客文字覆蓋、收合原文、視窗縮放、表單內捲動與固定送出列。
