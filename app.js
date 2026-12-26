@@ -18,8 +18,11 @@
   const RULE_SOURCES = {
     manual: "手動建立",
     promoted: "單客升級",
+    promoted_user_instruction: "單客升級",
+    seed: "系統預設",
     user_promote: "單客升級",
     correction: "對話糾正",
+    chat_correction: "對話糾正",
     conversation_correction: "對話糾正",
     system: "系統預設",
     default: "系統預設",
@@ -173,6 +176,9 @@
     ruleCancelBtn: document.getElementById("ruleCancelBtn"),
     ruleSubmitBtn: document.getElementById("ruleSubmitBtn"),
     correctionModal: document.getElementById("correctionModal"),
+    correctionExpand: document.getElementById("correctionExpand"),
+    correctionGlobalOption: document.getElementById("correctionGlobalOption"),
+    correctionScopeHint: document.getElementById("correctionScopeHint"),
     correctionOriginal: document.getElementById("correctionOriginal"),
     correctionForm: document.getElementById("correctionForm"),
     correctionGlobalFields: document.getElementById("correctionGlobalFields"),
@@ -2220,7 +2226,7 @@
       category: RULE_CATEGORIES[category] ? category : "global_rule",
       content: String(item.content || item.body || item.rule_text || item.text || item.instructionText || ""),
       is_active: item.is_active !== false && item.active !== false,
-      source: String(item.source || "manual"),
+      source: String(item.source_type || item.source || "manual"),
       updated_at: item.updated_at || item.updatedAt || item.created_at || "",
     };
   }
@@ -2736,8 +2742,24 @@
     }
   }
 
+  function fitCorrectionModal() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    els.correctionModal.style.height = viewport.height + "px";
+    els.correctionModal.style.top = viewport.offsetTop + "px";
+  }
+
+  function expandCorrectionModal(expanded) {
+    els.correctionModal.classList.toggle("is-expanded", expanded);
+    els.correctionExpand.setAttribute("aria-pressed", String(expanded));
+    els.correctionExpand.textContent = expanded ? "縮小" : "放大";
+  }
+
   function openCorrectionModal(message) {
-    state.correctionMessage = message;
+    state.correctionMessage = { id: message.id, userId: state.selectedUserId };
+    els.correctionGlobalOption.hidden = !hasPermission("rules");
+    els.correctionOriginal.closest("details").open = false;
+    expandCorrectionModal(false);
     els.correctionOriginal.textContent = message && message.content ? message.content : "（無內容）";
     els.correctionTextInput.value = "";
     els.correctionTitleInput.value = "";
@@ -2747,21 +2769,38 @@
     if (userScope) userScope.checked = true;
     syncCorrectionScopeFields();
     els.correctionModal.hidden = false;
-    els.correctionTextInput.focus();
+    els.correctionModal.showModal();
+    els.correctionForm.querySelector(".correction-scroll").scrollTop = 0;
+    fitCorrectionModal();
+    window.visualViewport?.addEventListener("resize", fitCorrectionModal);
+    window.visualViewport?.addEventListener("scroll", fitCorrectionModal);
   }
 
   function closeCorrectionModal() {
-    if (els.correctionModal) els.correctionModal.hidden = true;
+    if (!els.correctionModal) return;
+    window.visualViewport?.removeEventListener("resize", fitCorrectionModal);
+    window.visualViewport?.removeEventListener("scroll", fitCorrectionModal);
+    els.correctionModal.close();
+    els.correctionModal.hidden = true;
     state.correctionMessage = null;
   }
 
   function syncCorrectionScopeFields() {
     const selected = els.correctionForm.querySelector('input[name="correctionScope"]:checked');
-    els.correctionGlobalFields.hidden = !selected || selected.value !== "global";
+    const global = selected?.value === "global";
+    els.correctionGlobalFields.hidden = !global;
+    els.correctionScopeHint.textContent = global
+      ? "全店都會套用。請勿填寫客人的個人資料。"
+      : "只影響這位客人，會取代原有的單客指令文字。";
+    els.correctionSubmitBtn.textContent = global ? "新增全店規則" : "儲存單客指令";
+    els.correctionError.hidden = true;
   }
 
   async function submitCorrection(event) {
     event.preventDefault();
+    const target = state.correctionMessage;
+    if (!target || els.correctionSubmitBtn.disabled) return;
+    els.correctionError.hidden = true;
     const text = els.correctionTextInput.value.trim();
     if (!text) {
       els.correctionError.hidden = false;
@@ -2770,27 +2809,38 @@
     }
     const selected = els.correctionForm.querySelector('input[name="correctionScope"]:checked');
     const scope = selected && selected.value === "global" ? "global" : "user";
+    if (scope === "global" && !hasPermission("rules")) return;
+    if (scope === "user" && (!target.userId || target.userId !== state.selectedUserId)) {
+      els.correctionError.textContent = "對話已切換，請重新選擇要糾正的回覆。";
+      els.correctionError.hidden = false;
+      return;
+    }
+    if (scope === "user" && state.instructionText &&
+        !window.confirm("已經有單客指令。確定以本次糾正取代原有文字嗎？")) return;
     els.correctionSubmitBtn.disabled = true;
     try {
-      await api("/admin/corrections", {
+      const result = await api("/admin/corrections", {
         method: "POST",
         body: {
-          user_id: state.selectedUserId,
-          message_id: state.correctionMessage && state.correctionMessage.id,
-          original_message: state.correctionMessage && state.correctionMessage.content,
+          line_user_id: scope === "user" ? target.userId : undefined,
+          message_id: target.id || undefined,
           scope,
           title: scope === "global" ? (els.correctionTitleInput.value.trim() || undefined) : undefined,
           category: scope === "global" ? els.correctionCategoryInput.value : undefined,
-          correction_text: text,
+          content: text,
         },
       });
-      closeCorrectionModal();
-      showToast("已生效，下一則 LINE 訊息立即套用", "success");
-      if (scope === "user") await loadInstruction();
+      if (!result.ok || result.scope !== scope) throw new Error("無法確認是否已儲存，請先檢查規則再重試。");
+      if (target === state.correctionMessage) closeCorrectionModal();
+      showToast(scope === "global" ? "已新增全店規則" : "已儲存單客指令", "success");
+      if (scope === "user" && target.userId === state.selectedUserId) await loadInstruction();
       if (scope === "global" && hasPermission("rules")) await loadStoreRules({ silent: true });
     } catch (error) {
+      if (target !== state.correctionMessage) return;
       els.correctionError.hidden = false;
-      els.correctionError.textContent = error.message || "送出糾正失敗";
+      els.correctionError.textContent = error.status === 403 ? "沒有此範圍的糾正權限。"
+        : error.status === 400 ? "請確認已填寫糾正規則並選好套用範圍。"
+        : "未能確認儲存結果，請先檢查規則再重試。";
     } finally {
       els.correctionSubmitBtn.disabled = false;
     }
@@ -3069,7 +3119,14 @@
       renderStoreRules();
     });
     els.correctionCancelBtn.addEventListener("click", closeCorrectionModal);
+    els.correctionModal.addEventListener("cancel", closeCorrectionModal);
+    els.correctionExpand.addEventListener("click", () => {
+      expandCorrectionModal(!els.correctionModal.classList.contains("is-expanded"));
+    });
     els.correctionForm.addEventListener("submit", submitCorrection);
+    els.correctionForm.addEventListener("input", () => {
+      els.correctionError.hidden = true;
+    });
     els.correctionModal.addEventListener("click", (event) => {
       if (event.target === els.correctionModal) closeCorrectionModal();
     });

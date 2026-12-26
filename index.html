@@ -523,42 +523,47 @@
     </div>
   </div>
 
-  <div id="correctionModal" class="modal-backdrop" hidden>
-    <div class="modal-card kb-modal-card" role="dialog" aria-modal="true" aria-labelledby="correctionTitle">
-      <h2 id="correctionTitle">糾正這則回覆</h2>
-      <p class="panel-sub">把正確說法寫成規則，下一則 LINE 訊息立即套用。</p>
-      <div class="case-summary-box">
-        <p class="case-summary-label">原始 AI 回覆</p>
-        <p id="correctionOriginal" class="case-summary-text"></p>
+  <dialog id="correctionModal" class="modal-backdrop" aria-labelledby="correctionTitle" hidden>
+    <div class="modal-card">
+      <div class="correction-head">
+        <h2 id="correctionTitle">糾正這則回覆</h2>
+        <button id="correctionExpand" type="button" class="btn btn-secondary" aria-pressed="false">放大</button>
       </div>
       <form id="correctionForm" class="create-case-form">
-        <fieldset class="scope-fieldset">
-          <legend>套用範圍</legend>
-          <label class="release-ai-wrap"><input type="radio" name="correctionScope" value="user" checked> 僅套用此客人</label>
-          <label class="release-ai-wrap"><input type="radio" name="correctionScope" value="global"> 寫入全店全域規則</label>
-        </fieldset>
-        <div id="correctionGlobalFields" hidden>
-          <label for="correctionTitleInput">標題（選填）</label>
-          <input id="correctionTitleInput" type="text" placeholder="例如：啟動期限不可猜測" autocomplete="off">
-          <label for="correctionCategoryInput">分類</label>
-          <select id="correctionCategoryInput">
-            <option value="global_rule">全域規則</option>
-            <option value="policy">店鋪政策</option>
-            <option value="prohibition">禁忌紅線</option>
-            <option value="faq">常見問答</option>
-            <option value="contact">客服管道</option>
-          </select>
+        <div class="correction-scroll">
+          <details class="case-summary-box">
+            <summary>查看原始 AI 回覆</summary>
+            <p id="correctionOriginal" class="case-summary-text"></p>
+          </details>
+          <fieldset class="scope-fieldset">
+            <legend>套用範圍</legend>
+            <label class="release-ai-wrap"><input type="radio" name="correctionScope" value="user" checked> 僅套用此客人</label>
+            <label id="correctionGlobalOption" class="release-ai-wrap"><input type="radio" name="correctionScope" value="global"> 寫入全店全域規則</label>
+          </fieldset>
+          <p id="correctionScopeHint" class="panel-sub"></p>
+          <label for="correctionTextInput">糾正規則（必填）</label>
+          <textarea id="correctionTextInput" rows="4" required placeholder="寫下正確回覆方式或禁止再說的內容"></textarea>
+          <div id="correctionGlobalFields" hidden>
+            <label for="correctionTitleInput">標題（選填）</label>
+            <input id="correctionTitleInput" type="text" placeholder="例如：啟動期限不可猜測" autocomplete="off">
+            <label for="correctionCategoryInput">分類</label>
+            <select id="correctionCategoryInput">
+              <option value="global_rule">全域規則</option>
+              <option value="policy">店鋪政策</option>
+              <option value="prohibition">禁忌紅線</option>
+              <option value="faq">常見問答</option>
+              <option value="contact">客服管道</option>
+            </select>
+          </div>
         </div>
-        <label for="correctionTextInput">糾正規則（必填）</label>
-        <textarea id="correctionTextInput" rows="4" required placeholder="寫下正確回覆方式或禁止再說的內容"></textarea>
-        <p id="correctionError" class="login-error" hidden></p>
+        <p id="correctionError" class="login-error" role="alert" hidden></p>
         <div class="modal-actions">
           <button id="correctionCancelBtn" class="btn btn-secondary" type="button">取消</button>
           <button id="correctionSubmitBtn" class="btn btn-primary" type="submit">送出糾正</button>
         </div>
       </form>
     </div>
-  </div>
+  </dialog>
 
   <div id="accountModal" class="modal-backdrop" hidden>
     <div class="modal-card kb-modal-card" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
