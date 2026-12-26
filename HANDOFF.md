@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-26 16:01 (UTC+7) [Codex] 老闆個人帳號 Passkey 預覽待驗收
+
+- [後端 Draft PR #11](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/11) 實作 63e467a8cc9490e7e8187054de7a08dec1b52db7、[前端 Draft PR #7](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/7) 實作 75b30889226b6935dfdf606eaaa6feb8556c53ae。開 PR 後同步兩份 HANDOFF.md。最終 SHA 以 PR head 為準。
+- 正式 D1 為 0006，0009 僅驗證於隔離環境。上次正式 Worker 部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7，Pages ce815f38-badf-4ed8-8685-9fa4c79484e9。本次無正式帳號或部署異動。
+- 待店主確認預覽、兩個 head 與正式異動。上線前重驗 Cloudflare 建置、可用的老闆復原途徑和回滾點。核准後依序安排 0009、Worker、Pages、個人帳號綁定及真機驗收。
+
 ### 2026-12-26 15:58 (UTC+7) [Codex] 老闆個人帳號 Passkey 隔離開發
 
 - 店主核准開發與兩個 Draft PR。基準後端 7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c、前端 c4ad15fb3063ac17b19304935d684558ba649a2d。分支 feat/owner-passkeys。本 repo 修改 app.js、index.html、styles.css、passkeys.js、HANDOFF.md。0009_admin_passkeys.sql 僅於本機隔離 D1 套用。
