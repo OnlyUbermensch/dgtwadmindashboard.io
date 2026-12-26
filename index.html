@@ -14,7 +14,19 @@
       <div class="login-brand">
         <p class="login-kicker">絕對正版 軟體小舖</p>
         <h1>DeepSeek AI 客服介入控制台</h1>
-        <p class="login-lead">請選擇登入方式進入控制台。登入憑證只會保存在此瀏覽器分頁的工作階段中。</p>
+        <p class="login-lead">登入後即可管理客服對話與商店營運。</p>
+      </div>
+      <div id="passkeyEntry" hidden>
+        <button id="passkeyLogin" class="btn btn-block pk-primary" type="button">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="9" cy="6" r="3.5"/><path d="M2 19v-2a6 5 0 0 1 10-4"/>
+            <circle cx="17" cy="12" r="3.5"/><path d="M17 15.5V22m0-2h2m-2-2h2"/>
+          </svg>
+          使用通行密鑰登入
+        </button>
+        <p class="pk-caption">Passkey · 限已綁定的老闆個人帳號</p>
+        <p id="passkeyError" class="login-error" role="alert" hidden></p>
+        <div class="pk-divider">其他登入方式</div>
       </div>
       <div class="login-tabs" role="tablist" aria-label="登入方式">
         <button id="loginTabPassword" class="login-tab is-active" type="button" role="tab" aria-selected="true">帳號密碼登入</button>
@@ -65,6 +77,7 @@
         <span class="pill pill-green" id="lineUsageBadge">LINE Push 0 / 200</span>
         <span class="pill pill-green" id="securityBadge">已啟用登入保護（Token 不寫在前端）</span>
         <span class="admin-name" id="adminName">管理員</span>
+        <button id="passkeySettings" class="btn btn-ghost" type="button" hidden>個人安全</button>
         <button id="refreshBtn" class="btn btn-ghost" type="button">重新整理</button>
         <button id="logoutBtn" class="btn btn-ghost" type="button">登出</button>
       </div>
@@ -598,7 +611,27 @@
     </div>
   </div>
 
+  <dialog class="pk-dialog" id="passkeyDialog" aria-labelledby="pkTitle">
+    <div class="pk-heading">
+      <div><p class="login-kicker">個人安全</p><h2 id="pkTitle">通行密鑰</h2></div>
+      <button type="button" class="btn btn-secondary" id="pkClose" aria-label="關閉個人安全">關閉</button>
+    </div>
+    <p class="pk-hint">用臉部、指紋或裝置 PIN 登入。每把密鑰只適用於你自己的老闆帳號。</p>
+    <div id="pkKeys"></div>
+    <button type="button" id="pkAdd" class="btn btn-block pk-primary">新增通行密鑰</button>
+    <form id="pkForm" class="login-form" hidden>
+      <strong id="pkAction"></strong>
+      <label for="pkPassword">輸入個人帳號密碼確認身分</label>
+      <input type="password" id="pkPassword" autocomplete="current-password" required>
+      <div class="pk-row">
+        <button type="button" id="pkCancel" class="btn btn-secondary">取消</button>
+        <button type="submit" id="pkConfirm" class="btn pk-primary">繼續</button>
+      </div>
+    </form>
+    <p id="pkFeedback" role="status" aria-live="polite"></p>
+  </dialog>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+  <script src="passkeys.js"></script>
   <script src="profit.js"></script>
   <script src="app.js"></script>
 </body>

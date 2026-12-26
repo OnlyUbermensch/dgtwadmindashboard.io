@@ -1072,3 +1072,51 @@ button { cursor: pointer; }
   .pf-table td:before { display: block; content: attr(data-label); color: #53657b; font-size: 12px; }
   .pf-wrap .pf-link { padding: 0; }
 }
+
+/* Owner passkeys */
+.pk-primary {
+  background: #5632b5;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  gap: 9px;
+}
+.pk-primary:hover { background: #472496; }
+.pk-caption { text-align: center; font-size: 13px; color: #59566c; margin: 9px 0; }
+.pk-divider {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #626b7c;
+  font-size: 13px;
+}
+.pk-divider::before, .pk-divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.pk-dialog {
+  color: var(--ink);
+  background: var(--panel);
+  border: 0;
+  width: min(440px, calc(100% - 28px));
+  padding: 24px;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.pk-dialog::backdrop { background: rgb(18 25 45 / 55%); }
+.pk-heading, .pk-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.pk-heading h2 { margin: 0; font-size: 23px; }
+.pk-dialog button { min-height: 44px; }
+.pk-hint, #pkFeedback { line-height: 1.6; font-size: 14px; color: #535e70; }
+#pkFeedback:empty { display: none; }
+#pkFeedback { margin: 14px 0 0; color: var(--purple); }
+#pkKeys { margin: 16px 0; padding: 14px; border-radius: 12px; background: #f5f6fb; font-size: 14px; }
+#pkKeys small { display: block; margin-top: 4px; font-size: 12px; color: #535e70; }
+#pkKeys .pk-row + .pk-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#pkKeys button { color: var(--red); background: var(--panel); flex-shrink: 0; }
+@media (max-width: 480px) {
+  .login-view { padding: 16px; grid-template-columns: minmax(0, 1fr); }
+  .login-card, .pk-dialog { padding: 20px; }
+  .login-tab { font-size: 14px; min-height: 44px; }
+  .login-card h1 { font-size: 22px; }
+}

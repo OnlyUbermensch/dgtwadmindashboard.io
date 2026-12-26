@@ -1,5 +1,6 @@
 (() => {
   const SESSION_KEY = "dgtwcsbot_admin_session";
+  const SESSION_API = "dgtwcsbot_session_api";
   const USER_KEY = "dgtwcsbot_admin_user";
   const API_OVERRIDE_KEY = "dgtwcsbot_admin_api_base";
   const UPDATED_BY_KEY = "dgtwcsbot_kb_updated_by";
@@ -347,6 +348,7 @@
     state.token = String(token || "");
     state.user = user || null;
     sessionStorage.setItem(SESSION_KEY, state.token);
+    sessionStorage.setItem(SESSION_API, state.apiBase);
     if (user) sessionStorage.setItem(USER_KEY, JSON.stringify(user));
     else sessionStorage.removeItem(USER_KEY);
   }
@@ -357,6 +359,7 @@
     state.token = "";
     state.user = null;
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_API);
     sessionStorage.removeItem(USER_KEY);
     localStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(USER_KEY);
@@ -431,6 +434,8 @@
     try {
       response = await fetch(`${state.apiBase}${path}`, {
         method: options.method || "GET",
+        signal: options.signal,
+        redirect: options.redirect,
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
       });
@@ -487,10 +492,15 @@
     setTokenLoginError("");
     els.loginPassword.value = "";
     els.loginToken.value = "";
-    setLoginMode(state.loginMode);
+    refreshPasskeys();
+    setLoginMode(state.loginMode, Boolean(message) || document.getElementById("passkeyEntry").hidden);
   }
 
   function showApp() {
+    els.toast.hidden = true;
+    els.loginPassword.value = "";
+    els.loginToken.value = "";
+    refreshPasskeys();
     els.loginView.hidden = true;
     els.appView.hidden = false;
     els.adminName.textContent = `${state.adminName}${state.user && state.user.role ? `（${state.user.role}）` : ""}`;
@@ -1400,7 +1410,12 @@
     const token = data.token || data.sessionToken || data.accessToken;
     if (!token) throw new Error("登入成功但未取得工作階段憑證。");
     persistSession(token, data.user ? normalizeAdminUser(data.user) : null);
-    await enterDashboard();
+    try {
+      await enterDashboard();
+    } catch (error) {
+      clearSession();
+      throw error;
+    }
   }
 
   async function login(username, password) {
@@ -1443,6 +1458,10 @@
     } catch {
       // Local session is cleared even if the logout request fails.
     }
+    finishLogout();
+  }
+
+  function finishLogout() {
     stopTimers();
     clearSession();
     state.users = [];
@@ -2105,7 +2124,7 @@
     setLoginErrorTarget(els.tokenLoginError, message);
   }
 
-  function setLoginMode(mode) {
+  function setLoginMode(mode, focusField = true) {
     state.loginMode = mode === "token" ? "token" : "password";
     const tokenMode = state.loginMode === "token";
     els.loginTabPassword.classList.toggle("is-active", !tokenMode);
@@ -2114,6 +2133,7 @@
     els.loginTabToken.setAttribute("aria-selected", tokenMode ? "true" : "false");
     els.loginForm.hidden = tokenMode;
     els.tokenLoginForm.hidden = !tokenMode;
+    if (!focusField) return;
     if (tokenMode) els.loginToken.focus();
     else els.loginUsername.focus();
   }
@@ -2989,6 +3009,7 @@
         return;
       }
       state.apiBase = next;
+      refreshPasskeys();
       sessionStorage.setItem(API_OVERRIDE_KEY, next);
       setLoginError("");
       showToast("已更新 API 位址", "success");
@@ -3116,6 +3137,10 @@
     });
   }
 
+  const refreshPasskeys = window.setupOwnerPasskeys?.({
+    state, api, finishLogin, finishLogout, host: PROD_HOST, endpoint: PROD_API
+  }) || (() => {});
+
   async function boot() {
     state.apiBase = resolveApiBase();
     els.apiBaseInput.value = state.apiBase;
@@ -3128,6 +3153,8 @@
     setCurrentView("inbox");
     els.updatedByInput.placeholder = "管理員";
 
+    const sessionApi = sessionStorage.getItem(SESSION_API);
+    if (sessionApi && sessionApi !== state.apiBase) clearSession();
     const saved = sessionStorage.getItem(SESSION_KEY);
     if (saved) {
       state.token = saved;
