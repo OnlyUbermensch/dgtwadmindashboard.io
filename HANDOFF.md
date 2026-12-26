@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-26 23:52 (UTC+7) [Codex] Shopify 安裝完成，尚未切換
+
+- 店主要求安裝並在驗收後才正式切換。已在目標商店建立及安裝 DGTW Profit Analytics，版本 dgtw-profit-analytics-1 (1312879837185) Active。App 路徑 /shopify/profit，Shopify 管理安裝，無額外商品或訂單寫入授權。安裝後商店導覽已顯示 App，內嵌頁暫為舊版 Worker 的 OK，未通過驗收。
+- 後端 #15 `e5e03e18175b44551762bddde9974d93436c7f1c`、前端 #12 `7f66dce48fc074cfa16090d4e91762218a608b41` 仍為草稿，本步只同步兩邊 HANDOFF.md。正式後端 `d6dfcf3bd4507975832604c55cf299f2157ae375` 部署 2f8de734-f301-4a3b-a09b-ae237b914d89，Pages `7d1d26f5083eab1a6c76bad03e0c313e5b65eced` 部署 c5722a17-c7dc-46a7-aecb-772ba3b09484。無新 D1 遷移。
+- 下一步完成老闆個人帳號及 App 環境設定，驗證店主登入和操作後再切換。不得提前移除原有 Dashboard 設定入口。
+
 ### 2026-12-26 23:32 (UTC+7) [Codex] Phase 3.5｜Profit Analytics 草稿，請勿自動部署
 
 - [後端 Draft PR #15](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/15) `f602d2cf2626c580837ebb36ea771aa455e2be6a` 更新 worker.js、profit/api.js、profit/shopify.js、profit/shopify-ui.js、profit/SHOPIFY_APP.md、tests/profit.test.js、tests/profit-app.test.js。
