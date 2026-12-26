@@ -223,6 +223,22 @@
     chatEmail: document.getElementById("chatEmail"),
     chatBadges: document.getElementById("chatBadges"),
     createCaseBtn: document.getElementById("createCaseBtn"),
+    pushOpen: document.getElementById("pushOpen"),
+    pushModal: document.getElementById("pushModal"),
+    pushHeading: document.getElementById("pushHeading"),
+    pushStep: document.getElementById("pushStep"),
+    pushName: document.getElementById("pushName"),
+    pushSuffix: document.getElementById("pushSuffix"),
+    pushCompose: document.getElementById("pushCompose"),
+    pushText: document.getElementById("pushText"),
+    pushCount: document.getElementById("pushCount"),
+    pushReview: document.getElementById("pushReview"),
+    pushPreview: document.getElementById("pushPreview"),
+    pushRemaining: document.getElementById("pushRemaining"),
+    pushConfirm: document.getElementById("pushConfirm"),
+    pushError: document.getElementById("pushError"),
+    pushBack: document.getElementById("pushBack"),
+    pushNext: document.getElementById("pushNext"),
     takeoverBtn: document.getElementById("takeoverBtn"),
     messageFeed: document.getElementById("messageFeed"),
     caseFollowup: document.getElementById("caseFollowup"),
@@ -230,6 +246,10 @@
     copyCaseIdBtn: document.getElementById("copyCaseIdBtn"),
     activeCaseBadges: document.getElementById("activeCaseBadges"),
     activeCaseSummary: document.getElementById("activeCaseSummary"),
+    resolutionResult: document.getElementById("resolutionResult"),
+    aiHandoff: document.getElementById("aiHandoff"),
+    handoffStatus: document.getElementById("handoffStatus"),
+    privateCaseNotes: document.getElementById("privateCaseNotes"),
     caseNotes: document.getElementById("caseNotes"),
     saveCaseNotesBtn: document.getElementById("saveCaseNotesBtn"),
     caseStatusActions: document.getElementById("caseStatusActions"),
@@ -480,11 +500,14 @@
   }
 
   function showLogin(message) {
+    caseEditor = null;
+    els.caseNotes.value = els.resolutionResult.value = els.aiHandoff.value = "";
     stopTimers();
     closeCreateCaseModal();
     closeAddProductModal();
     closeRuleModal();
     closeCorrectionModal();
+    closePush();
     closeAccountModal();
     els.appView.hidden = true;
     els.loginView.hidden = false;
@@ -605,7 +628,9 @@
     const isAi = ["assistant", "ai", "bot", "deepseek", "system"].includes(roleRaw) || msg.isAi === true;
     return {
       id: String(msg.id || msg.message_id || msg.messageId || ""),
-      role: isAi ? "assistant" : "user",
+      handoffContext: (msg.messageType || msg.message_type) === "ai_handoff_context",
+      resolvedContext: (msg.messageType || msg.message_type) === "ai_resolved_context",
+      role: roleRaw === "operator" ? "operator" : isAi ? "assistant" : "user",
       content: String(msg.content || msg.text || msg.message || msg.body || ""),
       timestamp: msg.timestamp || msg.createdAt || msg.time || msg.at,
       instructionApplied: msg.instructionApplied === true || msg.customInstructionApplied === true,
@@ -646,6 +671,9 @@
       category: String(item.category || ""),
       summary: String(item.summary || ""),
       status: ["open", "in_progress", "resolved"].includes(status) ? status : "open",
+      resolution_result: String(item.resolutionResult ?? item.resolution_result ?? ""),
+      ai_handoff: String(item.aiHandoff ?? item.ai_handoff ?? ""),
+      ai_handoff_at: item.aiHandoffAt ?? item.ai_handoff_at ?? null,
       internal_notes: String(item.internal_notes || item.internalNotes || ""),
       created_at: item.created_at || item.createdAt || "",
       updated_at: item.updated_at || item.updatedAt || "",
@@ -801,6 +829,34 @@
     });
   }
 
+  let caseEditor = null;
+
+  function updateHandoffStatus() {
+    const item = state.selectedCase;
+    if (!item || !caseEditor) return;
+    const dirty = caseEditor.dirty;
+    const conflict = dirty && caseEditor.version !== item.updated_at;
+    els.handoffStatus.classList.toggle("is-dirty", dirty);
+    els.handoffStatus.textContent = conflict ? "案件有新版本。請先複製草稿，重新選取案件後核對。"
+      : dirty ? "尚未儲存。按下結案也會一起儲存。"
+      : !(item.resolution_result || item.ai_handoff) ? "未填寫時，結案後只提供案件狀態。"
+      : item.status === "resolved" ? "已儲存 · AI 會參考最近一次結案的交接。"
+      : "已儲存 · 結案後生效。";
+  }
+
+  function markCaseDirty() {
+    if (!caseEditor) return;
+    caseEditor.dirty = true;
+    updateHandoffStatus();
+  }
+
+  function canLeaveCase() {
+    if (caseEditor?.saving) return false;
+    if (caseEditor?.dirty && !window.confirm("尚有未儲存的案件內容，確定要放棄修改嗎？")) return false;
+    caseEditor = null;
+    return true;
+  }
+
   function renderCaseFollowup() {
     const item = state.selectedCase;
     if (!item) {
@@ -811,7 +867,21 @@
     els.caseFollowup.hidden = false;
     els.activeCaseId.textContent = item.case_id;
     els.activeCaseSummary.textContent = item.summary || "尚無交接摘要";
-    if (document.activeElement !== els.caseNotes) els.caseNotes.value = item.internal_notes || "";
+    const changed = caseEditor?.id !== item.case_id;
+    if (changed || (!caseEditor.dirty && !caseEditor.saving && caseEditor.version !== item.updated_at)) {
+      caseEditor = { id: item.case_id, version: item.updated_at, dirty: false, saving: false };
+      els.caseNotes.value = item.internal_notes;
+      els.resolutionResult.value = item.resolution_result;
+      els.aiHandoff.value = item.ai_handoff;
+      if (changed) {
+        els.privateCaseNotes.open = false;
+        els.releaseAiOnResolve.checked = true;
+      }
+    }
+    updateHandoffStatus();
+    for (const el of [els.caseNotes, els.resolutionResult, els.aiHandoff, els.saveCaseNotesBtn, els.releaseAiOnResolve]) {
+      el.disabled = caseEditor.saving;
+    }
 
     clearNode(els.activeCaseBadges);
     const status = caseStatusMeta(item.status);
@@ -825,15 +895,16 @@
       btn.type = "button";
       btn.className = `btn ${className} btn-block`;
       btn.textContent = label;
+      btn.disabled = caseEditor.saving;
       btn.addEventListener("click", handler);
       els.caseStatusActions.appendChild(btn);
     };
 
     if (item.status === "open") {
       addAction("接手處理", "btn-primary", () => updateCaseStatus("in_progress"));
-      addAction("標記結案", "btn-success", () => updateCaseStatus("resolved"));
+      addAction("儲存並結案", "btn-success", () => updateCaseStatus("resolved"));
     } else if (item.status === "in_progress") {
-      addAction("標記結案", "btn-success", () => updateCaseStatus("resolved"));
+      addAction("儲存並結案", "btn-success", () => updateCaseStatus("resolved"));
     } else {
       addAction("重新開啟", "btn-secondary", () => updateCaseStatus("open"));
     }
@@ -841,7 +912,116 @@
     els.releaseAiWrap.hidden = item.status === "resolved";
   }
 
+  let pushDraft = null;
+
+  function canPush() {
+    return state.user?.role === "owner" && state.selectedUser?.userId === state.selectedUserId
+      && /^U[0-9a-f]{32}$/.test(state.selectedUserId);
+  }
+
+  function fitPush() {
+    const vp = window.visualViewport;
+    if (!vp) return;
+    els.pushModal.style.top = vp.offsetTop + "px";
+    els.pushModal.style.bottom = (window.innerHeight - vp.height - vp.offsetTop) + "px";
+    els.pushModal.style.maxHeight = Math.max(160, vp.height - 24) + "px";
+  }
+
+  function closePush() {
+    pushDraft = null;
+    window.visualViewport?.removeEventListener("resize", fitPush);
+    window.visualViewport?.removeEventListener("scroll", fitPush);
+    els.pushModal.close();
+    els.pushText.value = "";
+    els.pushPreview.textContent = "";
+    els.pushName.textContent = "";
+    els.pushSuffix.textContent = "";
+  }
+
+  function renderPush() {
+    const d = pushDraft;
+    const review = Boolean(d.requestId);
+    els.pushHeading.textContent = review ? "確認發送" : "發送 LINE 訊息";
+    els.pushStep.textContent = review ? "2 / 2" : "1 / 2";
+    els.pushCompose.hidden = review;
+    els.pushReview.hidden = !review;
+    els.pushCount.textContent = els.pushText.value.length + " / 5000";
+    els.pushText.disabled = d.busy;
+    els.pushConfirm.disabled = d.busy || d.uncertain;
+    els.pushBack.textContent = d.uncertain ? "關閉" : review ? "返回修改" : "取消";
+    els.pushBack.disabled = d.busy;
+    els.pushNext.hidden = d.uncertain;
+    els.pushNext.disabled = d.busy || (review ? !els.pushConfirm.checked : !els.pushText.value.trim());
+    els.pushNext.textContent = review ? (d.busy ? "發送中…" : "確認發送 1 則") : (d.busy ? "查詢中…" : "預覽並查詢額度");
+  }
+
+  function openPush() {
+    if (!canPush() || pushDraft) return;
+    pushDraft = { userId: state.selectedUserId, busy: false, uncertain: false };
+    els.pushName.textContent = displayNameOf(state.selectedUser);
+    els.pushSuffix.textContent = "尾碼 " + pushDraft.userId.slice(-6);
+    els.pushConfirm.checked = false;
+    els.pushError.hidden = true;
+    renderPush();
+    els.pushModal.showModal();
+    fitPush();
+    window.visualViewport?.addEventListener("resize", fitPush);
+    window.visualViewport?.addEventListener("scroll", fitPush);
+  }
+
+  async function advancePush() {
+    const d = pushDraft;
+    if (!d || d.busy || d.uncertain) return;
+    if (!canPush() || d.userId !== state.selectedUserId) {
+      closePush();
+      showToast("對話或帳號已變更，請重新選擇客人。", "error");
+      return;
+    }
+    const review = Boolean(d.requestId);
+    if (review && !els.pushConfirm.checked) return;
+    if (!review) d.text = els.pushText.value.trim();
+    if (!d.text || d.text.length > 5000) return;
+    const body = { userId: d.userId, text: d.text };
+    if (review) Object.assign(body, { requestId: d.requestId, confirm: true });
+    d.busy = true;
+    els.pushError.hidden = true;
+    renderPush();
+    try {
+      const result = await api("/admin/line-push/" + (review ? "send" : "preview"), { method: "POST", body });
+      if (d !== pushDraft) return;
+      if (!review) {
+        if (!result.ok || result.userId !== d.userId || !result.requestId || !(result.remaining > 0)) throw new Error();
+        d.requestId = result.requestId;
+        els.pushName.textContent = result.displayName || els.pushName.textContent;
+        els.pushPreview.textContent = d.text;
+        els.pushRemaining.textContent = result.remaining + " / " + result.limit + " 則";
+        els.pushConfirm.checked = false;
+        els.pushModal.querySelector(".push-scroll").scrollTop = 0;
+        return;
+      }
+      if (!result.accepted) throw new Error();
+      closePush();
+      showToast(result.historyPending ? "LINE 已受理，紀錄待核對，請勿重送。" : "LINE 已受理訊息。", result.historyPending ? "error" : "success");
+      loadLineUsage({ silent: true });
+      loadConversation({ silent: true, preserveScroll: false });
+      loadUsers({ silent: true });
+    } catch (err) {
+      if (d !== pushDraft) return;
+      d.uncertain = review && (!err.status || err.status >= 500);
+      if (!d.uncertain) d.requestId = null;
+      els.pushError.hidden = false;
+      els.pushError.textContent = d.uncertain ? "結果待確認，請先查看 LINE 官方帳號，勿重複發送。"
+        : err.data?.error || "無法完成查詢，請稍後再試。";
+    } finally {
+      if (d === pushDraft) {
+        d.busy = false;
+        renderPush();
+      }
+    }
+  }
+
   function renderChatHeader() {
+    els.pushOpen.hidden = !canPush();
     const user = state.selectedUser;
     if (!user) {
       els.chatEmpty.hidden = false;
@@ -902,7 +1082,7 @@
 
     state.messages.forEach((msg) => {
       const wrap = document.createElement("article");
-      wrap.className = `msg ${msg.role === "assistant" ? "msg-ai" : "msg-user"}`;
+      wrap.className = msg.role === "operator" ? "msg msg-ai msg-operator" : msg.role === "assistant" ? "msg msg-ai" : "msg msg-user";
 
       const meta = document.createElement("div");
       meta.className = "msg-meta";
@@ -910,8 +1090,13 @@
         meta.textContent = msg.instructionApplied
           ? "DeepSeek AI（已依右側新指示即時調整回覆）"
           : "DeepSeek AI（預設風格）";
+        if (msg.handoffContext) {
+          meta.textContent = "DeepSeek AI · 已帶入人工交接" + (msg.instructionApplied ? "及單客指令" : "");
+        } else if (msg.resolvedContext) {
+          meta.textContent = "DeepSeek AI · 已帶入結案狀態" + (msg.instructionApplied ? "及單客指令" : "");
+        }
       } else {
-        meta.textContent = "客人";
+        meta.textContent = msg.role === "operator" ? "人工發送 · LINE Push" : "客人";
       }
 
       const bubble = document.createElement("div");
@@ -937,7 +1122,7 @@
         wrap.appendChild(stamp);
       }
 
-      if (msg.receivedWhilePaused) {
+      if (msg.receivedWhilePaused && msg.role === "user") {
         const note = document.createElement("div");
         note.className = "msg-note";
         note.textContent = "此訊息是在 AI 暫停期間收到，系統當時未自動回覆。";
@@ -1054,7 +1239,7 @@
       if (state.selectedCaseId) {
         const fresh = state.lookupCases.find((item) => item.case_id === state.selectedCaseId)
           || state.cases.find((item) => item.case_id === state.selectedCaseId);
-        if (fresh) state.selectedCase = Object.assign({}, state.selectedCase, fresh);
+        if (fresh && fresh.updated_at >= state.selectedCase.updated_at) state.selectedCase = fresh;
       } else if (state.selectedUserId && !state.selectedCase) {
         const active = findActiveCaseForUser(state.selectedUserId);
         if (active) {
@@ -1077,9 +1262,11 @@
 
   async function loadConversation({ silent, preserveScroll } = {}) {
     if (!state.selectedUserId || state.loadingChat) return;
+    const targetId = state.selectedUserId;
     state.loadingChat = true;
     try {
-      const data = await api(`/admin/users/${encodeURIComponent(state.selectedUserId)}/messages?limit=200`);
+      const data = await api(`/admin/users/${encodeURIComponent(targetId)}/messages?limit=200`);
+      if (targetId !== state.selectedUserId) return;
       state.messages = unwrapList(data, ["messages", "data", "items", "history"]).map(normalizeMessage);
       if (data && data.user) {
         state.selectedUser = Object.assign({}, state.selectedUser, normalizeUser(Object.assign({}, state.selectedUser, data.user)));
@@ -1090,6 +1277,7 @@
       if (error.status !== 401 && !silent) showToast(error.message || "對話載入失敗", "error");
     } finally {
       state.loadingChat = false;
+      if (targetId !== state.selectedUserId && state.selectedUserId) loadConversation({ silent: true });
     }
   }
 
@@ -1117,6 +1305,7 @@
   }
 
   async function selectUser(userId) {
+    if (!canLeaveCase()) return;
     const user = ensureUser(userId);
     if (!user || !user.userId) return;
     state.selectedUserId = userId;
@@ -1140,6 +1329,7 @@
       const data = await api(`/admin/cases/${encodeURIComponent(caseId)}`);
       const item = normalizeCase((data && data.case) || data);
       if (!item.case_id) throw new Error("找不到這個案件。");
+      if (!canLeaveCase()) return;
       state.selectedCase = item;
       state.selectedCaseId = item.case_id;
       const user = ensureUser(item.user_id, item);
@@ -1163,6 +1353,11 @@
   async function toggleTakeover() {
     if (!state.selectedUser) return;
     const paused = state.selectedUser.mode === "human_active";
+    if (paused && (caseEditor?.dirty || caseEditor?.saving)) {
+      showToast("請先儲存交接或選擇「儲存並結案」，再恢復 AI。", "error");
+      setMobilePanel("intervene");
+      return;
+    }
     const path = paused ? "/admin/release" : "/admin/takeover";
     els.takeoverBtn.disabled = true;
     try {
@@ -1240,45 +1435,40 @@
     }
   }
 
-  async function saveCaseNotes() {
-    if (!state.selectedCaseId) return;
-    els.saveCaseNotesBtn.disabled = true;
-    try {
-      const data = await api(`/admin/cases/${encodeURIComponent(state.selectedCaseId)}`, {
-        method: "PATCH",
-        body: { internal_notes: els.caseNotes.value },
-      });
-      state.selectedCase = normalizeCase((data && data.case) || Object.assign({}, state.selectedCase, { internal_notes: els.caseNotes.value }));
-      await loadCases({ silent: true });
-      renderCaseFollowup();
-      showToast("已儲存內部交接備註", "success");
-    } catch (error) {
-      if (error.status !== 401) showToast(error.message || "儲存備註失敗", "error");
-    } finally {
-      els.saveCaseNotesBtn.disabled = false;
-    }
-  }
-
   async function updateCaseStatus(status) {
-    if (!state.selectedCaseId) return;
-    const body = { status };
-    if (status === "resolved") body.release_ai = Boolean(els.releaseAiOnResolve.checked);
+    const editor = caseEditor;
+    if (!editor || editor.saving || editor.id !== state.selectedCaseId) return;
+    const body = {
+      status,
+      expected_updated_at: editor.version,
+      internal_notes: els.caseNotes.value,
+      resolution_result: els.resolutionResult.value.trim(),
+      ai_handoff: els.aiHandoff.value.trim(),
+      release_ai: status === "resolved" && els.releaseAiOnResolve.checked,
+    };
+    editor.saving = true;
+    renderCaseFollowup();
     try {
-      const data = await api(`/admin/cases/${encodeURIComponent(state.selectedCaseId)}`, {
-        method: "PATCH",
-        body,
-      });
-      state.selectedCase = normalizeCase((data && data.case) || Object.assign({}, state.selectedCase, { status }));
-      if (status === "resolved" && body.release_ai && state.selectedUser) {
+      const data = await api(`/admin/cases/${encodeURIComponent(editor.id)}`, { method: "PATCH", body });
+      if (editor !== caseEditor) return;
+      if (!data.ok || !data.case || data.case.resolutionResult !== body.resolution_result ||
+          data.case.aiHandoff !== body.ai_handoff) throw new Error("無法確認交接內容已儲存，請核對案件。");
+      state.selectedCase = normalizeCase(data.case);
+      editor.dirty = false;
+      if (body.release_ai && state.selectedUser?.userId === state.selectedCase.user_id) {
         state.selectedUser.mode = "normal";
         const listed = state.users.find((user) => user.userId === state.selectedUserId);
         if (listed) listed.mode = "normal";
       }
-      await Promise.all([loadCases({ silent: true }), loadUsers({ silent: true })]);
-      renderChatHeader();
-      showToast(status === "resolved" ? "案件已結案" : status === "in_progress" ? "已接手處理" : "案件已重新開啟", "success");
+      showToast(status === "resolved" ? "交接已儲存，案件已結案" : status === "in_progress" ? "已接手處理"
+        : status === "open" ? "案件已重新開啟" : "已儲存交接與備註", "success");
+      loadCases({ silent: true });
+      if (status) loadUsers({ silent: true });
     } catch (error) {
-      if (error.status !== 401) showToast(error.message || "更新案件狀態失敗", "error");
+      if (error.status !== 401) showToast(error.message || "儲存失敗，請核對後再試。", "error");
+    } finally {
+      editor.saving = false;
+      if (editor === caseEditor) renderChatHeader();
     }
   }
 
@@ -1699,7 +1889,7 @@
     } else closeProfit();
     const hints = {
       profit: "老闆專用・台北時間・新台幣",
-      inbox: "專注控制 AI 回覆方式・無人工回覆框",
+      inbox: "管理 LINE 對話與 AI 回覆",
       kb: "填寫授權、期限與發貨映像",
       rules: state.rulesSubView === "persona" && isOwnerUser()
         ? "僅限老闆調整全店人設與語氣"
@@ -2142,7 +2332,7 @@
     const count = Number(state.lineUsage.push_count || 0);
     const limit = Number(state.lineUsage.monthly_limit || 200) || 200;
     const ratio = limit > 0 ? count / limit : 0;
-    els.lineUsageBadge.textContent = `LINE Push ${count} / ${limit}`;
+    els.lineUsageBadge.textContent = `本站 Push ${count} / ${limit}`;
     els.lineUsageBadge.classList.toggle("is-warn", ratio >= 0.75 && ratio < 0.9);
     els.lineUsageBadge.classList.toggle("is-danger", ratio >= 0.9);
     els.lineUsageBadge.classList.toggle("pill-green", ratio < 0.75);
@@ -3046,11 +3236,29 @@
 
     els.logoutBtn.addEventListener("click", logout);
     els.refreshBtn.addEventListener("click", refreshAll);
+    els.pushOpen.addEventListener("click", openPush);
+    els.pushNext.addEventListener("click", advancePush);
+    els.pushText.addEventListener("input", () => {
+      els.pushError.hidden = true;
+      renderPush();
+    });
+    els.pushConfirm.addEventListener("change", renderPush);
+    els.pushModal.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      if (!pushDraft?.busy) closePush();
+    });
+    els.pushBack.addEventListener("click", () => {
+      if (pushDraft.busy) return;
+      if (!pushDraft.requestId || pushDraft.uncertain) return closePush();
+      pushDraft.requestId = null;
+      renderPush();
+    });
     els.takeoverBtn.addEventListener("click", toggleTakeover);
     els.createCaseBtn.addEventListener("click", openCreateCaseModal);
     els.saveInstructionBtn.addEventListener("click", saveInstruction);
     els.clearInstructionBtn.addEventListener("click", clearInstruction);
-    els.saveCaseNotesBtn.addEventListener("click", saveCaseNotes);
+    for (const el of [els.caseNotes, els.resolutionResult, els.aiHandoff]) el.addEventListener("input", markCaseDirty);
+    els.saveCaseNotesBtn.addEventListener("click", () => updateCaseStatus());
     els.copyCaseIdBtn.addEventListener("click", copyCaseId);
     els.leftTabCases.addEventListener("click", () => setLeftMode("cases"));
     els.leftTabUsers.addEventListener("click", () => setLeftMode("users"));
