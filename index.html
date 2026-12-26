@@ -49,7 +49,7 @@
     <header class="topbar">
       <div class="topbar-brand">
         <h1>DeepSeek AI 客服介入控制台</h1>
-        <span class="pill pill-amber" id="topbarHint">專注控制 AI 回覆方式・無人工回覆框</span>
+        <span class="pill pill-amber" id="topbarHint">管理 LINE 對話與 AI 回覆</span>
       </div>
       <nav class="view-switcher" role="tablist" aria-label="控制台主畫面">
         <button id="viewTabInbox" class="view-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="inboxView" data-permission="chat">客服對話與案件</button>
@@ -123,7 +123,7 @@
       <section class="panel panel-chat" data-panel="chat">
         <div id="chatEmpty" class="empty-state">
           <h2>完整對話監看</h2>
-          <p>請先從左側選擇一位客人。此畫面只監看對話，沒有人工回覆輸入框。</p>
+          <p>請從客人列表選擇一位客人，查看 LINE 對話。</p>
         </div>
         <div id="chatActive" class="chat-active" hidden>
           <div class="chat-head">
@@ -133,13 +133,13 @@
               <div class="badge-row" id="chatBadges"></div>
             </div>
             <div class="chat-head-actions">
-              <span class="hint">純監看與調控介面</span>
+              <button id="pushOpen" class="btn push-action" type="button" hidden>發送 LINE 訊息</button>
               <button id="createCaseBtn" class="btn btn-secondary" type="button">+ 建立案件</button>
               <button id="takeoverBtn" class="btn btn-danger" type="button">暫停 AI（改用手機 LINE 回）</button>
             </div>
           </div>
           <div id="messageFeed" class="message-feed" aria-live="polite"></div>
-          <p class="chat-footer-note">真人回覆分流：需要親自回覆時，按右上「暫停 AI」後直接使用手機 LINE 官方帳號 App 回覆（免費、不扣 Push 額度）。</p>
+          <p class="chat-footer-note">若要接手對話，請先暫停 AI，再用手機 LINE 官方帳號 App 回覆，不扣 Push 額度。</p>
         </div>
       </section>
 
@@ -522,6 +522,39 @@
       </form>
     </div>
   </div>
+
+  <dialog id="pushModal" aria-labelledby="pushHeading">
+    <header class="push-head">
+      <h2 id="pushHeading" tabindex="-1" autofocus>發送 LINE 訊息</h2>
+      <span class="push-step" id="pushStep">1 / 2</span>
+    </header>
+    <div class="push-scroll">
+      <div class="push-recipient">
+        <span>收件人</span><strong id="pushName"></strong><span id="pushSuffix"></span>
+      </div>
+      <div id="pushCompose">
+        <label for="pushText">訊息內容</label>
+        <textarea id="pushText" rows="5" maxlength="5000" placeholder="輸入要傳給這位客人的文字"></textarea>
+        <div class="push-count" id="pushCount"></div>
+        <p class="push-note">這是單次主動傳訊，不會暫停或恢復 AI。下一步會先查詢本月額度。</p>
+      </div>
+      <div id="pushReview" hidden>
+        <div class="push-caption">將傳送以下內容</div>
+        <div id="pushPreview"></div>
+        <div class="push-quota">
+          <span>本月預估可用</span><strong id="pushRemaining"></strong>
+          <span>本次使用</span><strong>1 則</strong>
+        </div>
+        <p class="push-note">額度以 LINE 與本站紀錄保守估算。確認後將立即發送，無法收回。</p>
+        <label class="push-check"><input type="checkbox" id="pushConfirm"> 已核對收件人與訊息內容</label>
+      </div>
+    </div>
+    <p class="login-error" id="pushError" role="alert" hidden></p>
+    <footer class="push-actions">
+      <button id="pushBack" type="button" class="btn btn-secondary">取消</button>
+      <button id="pushNext" type="button" class="btn push-action">預覽並查詢額度</button>
+    </footer>
+  </dialog>
 
   <dialog id="correctionModal" class="modal-backdrop" aria-labelledby="correctionTitle" hidden>
     <div class="modal-card">
