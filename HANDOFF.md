@@ -4,6 +4,41 @@
 
 ## 目前進度
 
+### 2026-12-26 15:58 (UTC+7) [Codex] 老闆個人帳號 Passkey 隔離開發
+
+- 店主核准開發與兩個 Draft PR。基準後端 7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c、前端 c4ad15fb3063ac17b19304935d684558ba649a2d。分支 feat/owner-passkeys。本 repo 修改 app.js、index.html、styles.css、passkeys.js、HANDOFF.md。0009_admin_passkeys.sql 僅於本機隔離 D1 套用。
+- 僅啟用中的個人 owner 可綁定或使用。註冊及撤銷須確認本人密碼。降權、停用或變更密碼會清除密鑰，移除密鑰會登出使用該密鑰的工作階段。保留帳密及主權杖復原路徑。
+- 本機 77/77 測試、Wrangler dry-run、npm audit、Chrome 虛擬驗證器 320/390/1440 通過。workerd 直接載入時拒絕既有測試匯出，本機用僅轉出 default 的測試入口，已跑完整 Chrome 與隔離 D1 流程。真機、遠端建置與正式登入待驗。
+- 本次無正式部署。上次正式 Worker 部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7、Pages ce815f38-badf-4ed8-8685-9fa4c79484e9。下一步店主驗收兩端預覽與核准最終 SHA，之後再處理正式 0009 和部署。需先有個人 owner 帳號。
+
+### 2026-12-26 01:53 (UTC+7) [Codex] 兩邊正式部署交接 Draft PR 已開
+
+- 後端 #10 274339fc7f98d24d592da28ed290dae7393cf0c8、前端 #6 d4328b13104c73fb82cb8cf8c3b99c358709ea6f 只改 HANDOFF.md。#8、#7、#4 已合併，D1 0006 完成。正式 Worker e67bf5f6-0c21-4122-b042-b4b0772a39b7，Pages ce815f38-badf-4ed8-8685-9fa4c79484e9。後續請以這兩份交接分支最新紀錄為準，老闆首次手動同步後驗證排程與七日對帳。
+
+### 2026-12-26 01:52 (UTC+7) [Codex] Phase 3 正式 Pages 部署成功
+
+- 前端 #4 c4ad15fb3063ac17b19304935d684558ba649a2d，Pages ce815f38-badf-4ed8-8685-9fa4c79484e9 正式成功，回滾基準 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。app.js、profit.js、styles.css 線上逐位元相符，index.html 扣除 Pages 自動加入的分析標記後相符。前後端程式以各自 main 為準。
+- 後端 #7 7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c，部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7，#138 流量 100%，0006 已套用。正式 profit_sync_state 為 enabled=0、processed=0。下一步老闆登入「數據與毛利分析」按「立即同步」，若顯示「繼續同步」則續傳至完整同步。補成本、費率及支出，與 Profitario 對帳七日，差異 <1% 後再請示。正式 Shopify 首輪與真人客服驗證待辦。
+
+### 2026-12-26 01:48 (UTC+7) [Codex] 後端 #7 正式部署及前端 #4 合併
+
+- 後端 #7 7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c 的 worker.js、profit/*、wrangler.jsonc 與 0006 已上線。Worker #138 02943c60-b149-4dcc-aff6-dc7866e07c01，部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7，100%，先前 #134。每小時整點排程已存在，首次由老闆手動同步。匿名報表請求 401。整合 69/69，遠端 GitHub 無列出檢查。
+- 前端 #4 c4ad15fb3063ac17b19304935d684558ba649a2d 合併，index.html、app.js、profit.js、styles.css 與 _headers 已比對。Pages 基準 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b，下一步檢查與部署正式 Pages，確認老闆登入後啟動同步。
+
+### 2026-12-26 01:46 (UTC+7) [Codex] 正式 D1 0006 完成
+
+- 後端 #7 3bf3430b899d7bfcc55d5d22c541d70367978b6b 的 migrations/0006_profit_analytics.sql 已透過連接器套用至 dgtwcsbot-db，19 條成功，複查 9 表 9 索引與初始狀態 enabled=0。正式 Worker 部署 64982eba-54b4-4183-b306-86bca17c28bc，Pages f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。下一步合併 #7、驗證正式版本與排程，再處理前端 #4。
+
+### 2026-12-26 00:54 (UTC+7) [Codex] 後端 #8 正式部署完成，0006 寫入遭拒
+
+- 後端 #8 ee87d02d4ada4d7cc4afb47e2571ec30c09bb106 於 00:53:26 (UTC+7) 部署 dgtwcsbot #134 bad4c79e-f4a6-47f9-8297-6ba65d884e9b，部署 ID 64982eba-54b4-4183-b306-86bca17c28bc，100% 流量。先前版本 #124。Pages 仍 f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b。
+- #7 3bf3430b 的 migrations/0006_profit_analytics.sql 透過 Cloudflare 連接器執行遭拒（7500），複查正式 D1 無新增目標物件。尚未合併 #7 與前端 #4。下一步確認授權的執行方式，重新檢查 schema 後再執行，未完成前勿上線分析功能。
+
+### 2026-12-26 00:53 (UTC+7) [Codex] 正式上線核准與帳號權限修正 #8 合併
+
+- 店主已核准 #8 141b56bde60038b66322d77e3d1f29687bfe6386、#7 3bf3430b899d7bfcc55d5d22c541d70367978b6b、前端 #4 d420756541c73e9cef04d649cd241d4e32d55cd7，含 0006、每小時同步、合併與正式部署。三案轉 Ready。#8 worker.js 與測試已合併 ee87d02d4ada4d7cc4afb47e2571ec30c09bb106。
+- 上線前 Worker #124 3c228cfc-5501-4fcc-969c-d47ee1947443，部署 51fe2e7f-5a30-455f-861c-d8bbb297bd64，100%。Pages f01cf373-3cd2-4f2d-a542-1bf5e9d5b05b 成功。D1 未見 0006 物件。GitHub 未列 CI 狀態，Cloudflare 分支版本 #129、#130 已上傳。下一步核對正式 Worker、套用 0006，之後 #7、#4。
+
 ### 2026-12-26 00:33 (UTC+7) [Codex] 帳號管理權限獨立修正，待店主驗收預覽
 
 - 後端 [Draft PR #8](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/8)，分支 `fix/owner-account-boundary`，從 `85c56183` 建立。實作 `dc48734efd7d854529ac7dc05c48189678c8e55c` 修改 `worker.js`、`tests/helpers.js`、`tests/owner-accounts.test.js`，限制老闆帳號操作並使受影響的舊登入失效。無新 migration。
