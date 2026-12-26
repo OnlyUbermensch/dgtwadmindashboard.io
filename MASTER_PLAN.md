@@ -7,7 +7,7 @@
 1. **嚴格隔離**：本 Repository / Pages 專案 `dgtwcsbot-admindashboard` 不得讀寫、綁定、部署或引用 `dgtw-bank-transfer-queue`、`dgtw-bq`、`BANK_TRANSFER_QUEUE`、`CUSTOMER_KB`，也不得連到任何銀行轉帳 Worker 或佇列。禁止跨系統共用 Secrets、KV、D1 或佇列。
 2. **$0 固定月費**：正式客服與後台只使用 Cloudflare Pages / Workers + D1 免費額度與 LINE 免費額度。本 repo 是純靜態前端。取代付費 Shopify App 時，新方案不得新增固定月費。
 3. **供應商保密**：不得在程式、Log、Prompt、種子、UI、PR 或回報中儲存、記錄或暴露供應商名稱、供應商商品 ID、批發美元成本或供應商用語。
-4. **唯一客服管道**：本 LINE 官方帳號對話框是唯一客服聯絡管道。Dashboard 沒有人工回覆框；真人回覆走手機 LINE 官方帳號 App。
+4. **唯一客服管道**：本 LINE 官方帳號對話框是唯一客服聯絡管道。真人接手仍使用手機 LINE 官方帳號 App。店主另核准開發僅限老闆的單客 LINE Push，須先核對收件人、文字與額度，不改變 AI 模式。由後端提供案件狀態給 AI，已結案僅帶入狀態，不帶入舊案內容。道謝也由 AI 依結案後的對話、語氣與已儲存的糾正規則生成回覆。新問題照常處理。正式發布另行確認。
 5. **SYSTEM_PROMPT 簽核**：任何 `SYSTEM_PROMPT` 文案變更，上線前必須取得 Nicholas 對該段文字的明確批准。前端不得自行改寫或繞過這段簽核。
 6. **不寫員工姓名**：UI、程式、註解、種子、測試、文件與回覆中不得出現特定員工姓名。使用「管理員」、「規格編輯」等通用稱呼。
 7. **EDP 而非 SendOwl**：數位序號與下載連結目前由 EDP（Easy Digital Products）寄送。在 Phase 6 完成並經 Nicholas 批准前，不得提前取消 EDP。
