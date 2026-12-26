@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-27 06:42 (UTC+7) [Codex] Phase 3.5 入口已發布，待店主本人驗證
+- 06:37 (UTC+7) [Codex] 後端 #15（50a23367）合併 63da64fd75d564b5a7a32e41013d7c2bde149c43，worker.js 僅新增 6 行、profit/ 與測試隨版。正式 dgtwcsbot #170 版本 af7e7f35-4d3d-4b1e-9ff1-43ff7d76994a，部署 7590905d-9b0d-4cee-8e86-c0a19620663c。未變更 SYSTEM_PROMPT。
+- 06:37 (UTC+7) [Codex] 僅將唯一啟用中的個人 owner 對應設為正式加密設定，版本 e9e267f2-bb49-4c8c-913d-d747047e842b，部署 5b6f9c7b-19c5-4e33-9e79-cde18f80e2ae，100%。未修改帳號，無遷移。前端 #12（8d22bea68d3255604de6b651a0100a1ba679d702）仍為草稿，Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 保留原操作。
+- Shopify 已安裝，複製驗證資料時觸發 Shopify Passkey。其餘三項設定尚未提交，入口暫不提供資料。下一步由店主完成本人驗證後，在指定 Worker 正式加密欄位完成 App 設定及已驗證店主對應，驗收內嵌頁與 CSV。通過後才在 feat/profit-dashboard-readonly 完成後端切換並發布前端 #12。
+
 ### 2026-12-27 06:35 (UTC+7) [Codex] Phase 3.5 分段啟用 Shopify App
 - 已依授權在指定商店安裝 DGTW Profit Analytics。後端 #15 改為先啟用入口，提交 39a68fccebcbfa224fbf2c8d7b7e365c5b62906a，修改 worker.js、profit/api.js、profit/shopify.js、tests/profit*.test.js。對照 main，worker.js 僅新增 import 與路由，SYSTEM_PROMPT 未變。隔離測試通過 97 項。
 - 前端 #12 2a6bd08846f48c5f113d5b6607307d5e631fb9e2 保持草稿。正式 Worker 版本 b2eb3835-8938-47e0-b490-6e2711d9252d，部署 2f8de734-f301-4a3b-a09b-ae237b914d89。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，無 D1 migration。先前設定寫入因版本不符被拒，未生效。
