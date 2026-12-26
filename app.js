@@ -622,7 +622,7 @@
     const isAi = ["assistant", "ai", "bot", "deepseek", "system"].includes(roleRaw) || msg.isAi === true;
     return {
       id: String(msg.id || msg.message_id || msg.messageId || ""),
-      automaticAck: msg.messageType === "ack" || msg.message_type === "ack",
+      resolvedContext: (msg.messageType || msg.message_type) === "ai_resolved_context",
       role: roleRaw === "operator" ? "operator" : isAi ? "assistant" : "user",
       content: String(msg.content || msg.text || msg.message || msg.body || ""),
       timestamp: msg.timestamp || msg.createdAt || msg.time || msg.at,
@@ -1033,12 +1033,13 @@
 
       const meta = document.createElement("div");
       meta.className = "msg-meta";
-      if (msg.automaticAck) {
-        meta.textContent = "結案後簡短回覆";
-      } else if (msg.role === "assistant") {
+      if (msg.role === "assistant") {
         meta.textContent = msg.instructionApplied
           ? "DeepSeek AI（已依右側新指示即時調整回覆）"
           : "DeepSeek AI（預設風格）";
+        if (msg.resolvedContext) {
+          meta.textContent = "DeepSeek AI · 已帶入結案狀態" + (msg.instructionApplied ? "及單客指令" : "");
+        }
       } else {
         meta.textContent = msg.role === "operator" ? "人工發送 · LINE Push" : "客人";
       }
@@ -1049,7 +1050,7 @@
 
       wrap.append(meta, bubble);
 
-      if (msg.role === "assistant" && !msg.automaticAck) {
+      if (msg.role === "assistant") {
         const correctBtn = document.createElement("button");
         correctBtn.type = "button";
         correctBtn.className = "msg-correct-btn";
