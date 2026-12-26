@@ -4,6 +4,17 @@
 
 ## 目前進度
 
+### 2026-12-26 21:46 (UTC+7) [Codex] 雙庫發布紀錄同步
+
+- 後端 Draft PR #14 `3f58fc22ca174d78b1af9117cc7de171f6f75347`，前端 Draft PR #11 `12210d0db95e32ca3d177036ebd7c654e965df01`，僅更新兩邊 HANDOFF.md。D1 0010、0011 與下方正式部署維持不變，未重新部署。下一步核對非敏感測試對話，文件可於下次核准發布時合併，避免再次觸發正式建置。
+
+### 2026-12-26 21:45 (UTC+7) [Codex] 正式上線，兩個 main 已核對
+
+- 2026-12-26 21:44 (UTC+7) [Codex] 後端 #13 以 `016c6d36c6d58057bfa31d103944fc246f8e85cd` 合併為 `34c0800c1a0789edf579a15cf3a30413d0f0e9a4`。main 建置 456b4436-51a4-4441-8977-7f4ec6613ebc 通過，dgtwcsbot 部署 b3a8348c-f724-40cc-a4c2-729e69601e18，版本 #155 2714525b-583c-42ca-ae78-1679f58a0565，100% 流量。健康檢查 200，匿名案件與 Push 預覽請求均為 401。
+- 2026-12-26 21:45 (UTC+7) [Codex] 前端 #10 以 `8c410f41a112468066d11906f7b6e4b24b825497` 合併為 `3261ac80c9ad2a4728bd2eae6d8edc58b24788db`。dgtwcsbot-admindashboard 正式 Pages 434ac58b-cf3a-402c-8ad1-75bd2ce6f88f 成功。已核對 app.js、index.html、styles.css、profit.js、_headers 的 Git 版本，以及正式網址靜態內容及安全標頭（首頁僅多 Cloudflare 自動加入的統計標籤）。
+- D1 0010、0011 已驗證，無其他遷移或設定變更。Worker 與 Dashboard 功能已發布。客服填「處理結果」及「交接備註（給 AI）」後勾選「結案同時恢復 AI」，按「儲存並結案」。AI 動態生成，客服內部備註分開保存。模型可能轉述交接事實，勿填敏感內容。
+- 未驗證真實 LINE Webhook 對話、Push 送達與模型實際措辭。未向客人發測試訊息。下一步由獲授權的測試帳號用非敏感案例確認結案、補寫及新問題，觀察「已帶入人工交接」標示。回復順序與版本見下方 21:42 紀錄。
+
 ### 2026-12-26 21:42 (UTC+7) [Codex] 結案交接與單客 LINE Push，店主已要求直接發布
 
 - 後端 PR #13 `0e09663b77d4bc7b4f0f5aad738a829733a32386` 更新 worker.js、tests/cases.test.js、tests/helpers.js、新增 migrations/0011_case_ai_handoff.sql。前端 PR #10 `aa230141b96d40b9a9d7d1595b574748f914ec2a` 更新 app.js、index.html、styles.css。這次交接規格取代舊版僅提供案件狀態的說明。SYSTEM_PROMPT 及預設語氣未變。
