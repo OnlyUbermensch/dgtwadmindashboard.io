@@ -4,6 +4,14 @@
 
 ## 目前進度
 
+### 2026-12-26 16:15 (UTC+7) [Codex] Dashboard 對話糾正修正，待店主確認
+
+- 前端 [Draft PR #8](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/8)，分支 `fix/dashboard-corrections`，基準 `c4ad15fb3063ac17b19304935d684558ba649a2d`，程式 `7da1cd8efd1b5a2b41dc6d3531455456679df499`。修改 `app.js`、`index.html`、`styles.css`。全店和單客傳送 `content`，單客帶 `line_user_id`，移除原始回覆。提醒單客文字覆蓋、收合原文、視窗縮放、表單內捲動與固定送出列。
+- 後端以 `7c8e2c610bb9aa8e59ba2725874a1ff19f17be9c` 為基準，分支 `docs/dashboard-corrections` 僅同步 `HANDOFF.md`。後端 [Draft PR #12](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/12)，首次交接 `84b57c56094367a67fe4b895192e9c5370eab903`。兩邊 PR 各以最新 head 為準。
+- PASS 隔離 Chrome 搭配本機 Worker 與記憶體資料庫。原版重現 400 Missing content，修正後全店與單客 200，兩位模擬客人下一次讀取範圍正確。320、390、844、1366px、可用高度 302px、403 保留草稿、取消覆蓋及 375px 僅對話權限介面均通過。未驗證實機鍵盤與線上服務。
+- 未合併、無 D1 migration 或新部署 ID。沿用上次交接 Worker 版本 `02943c60-b149-4dcc-aff6-dc7866e07c01`、部署 `e67bf5f6-0c21-4122-b042-b4b0772a39b7`，Pages `ce815f38-badf-4ed8-8685-9fa4c79484e9`，本次未重新查核正式環境。
+- 下一步請店主確認預覽與最新 head，再決定是否合併與發佈。分支可直接撤回。Push 需求、結案後對話行為及後端權限檢查另案，不包含在本次修正。
+
 ### 2026-12-26 00:33 (UTC+7) [Codex] 帳號管理權限獨立修正，待店主驗收預覽
 
 - 後端 [Draft PR #8](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/8)，分支 `fix/owner-account-boundary`，從 `85c56183` 建立。實作 `dc48734efd7d854529ac7dc05c48189678c8e55c` 修改 `worker.js`、`tests/helpers.js`、`tests/owner-accounts.test.js`，限制老闆帳號操作並使受影響的舊登入失效。無新 migration。
