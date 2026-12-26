@@ -1901,9 +1901,10 @@
     els.accountsView.hidden = next !== "accounts";
     if (next === "profit" && canSeeProfit()) {
       els.profitView.hidden = false;
-      disposeProfit ??= window.createProfitView(els.profitView, (path, options) => {
+      disposeProfit ??= window.createProfitView(els.profitView, (path) => {
         if (!canSeeProfit()) throw new Error("僅限老闆");
-        return api("/admin/profit/" + path, options);
+        if (!path.startsWith("overview?")) throw new Error("僅供檢視報表");
+        return api("/admin/profit/" + path, { method: "GET" });
       });
     } else closeProfit();
     const hints = {

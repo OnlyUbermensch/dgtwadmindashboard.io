@@ -4,8 +4,7 @@ window.createProfitView = function createProfitView(root, api) {
     busy = false,
     view = "trends",
     response,
-    selected,
-    config;
+    selected;
   const el = (tag, text, cls) => {
     const item = document.createElement(tag);
     if (text != null) item.textContent = text;
@@ -51,32 +50,7 @@ window.createProfitView = function createProfitView(root, api) {
   const group = select({ day: "日", week: "週", month: "月" });
   const heading = el("div", null, "pf-row");
   const stamp = el("small", "讀取報表中…");
-  const sync = button(
-    "立即同步",
-    () =>
-      run(async () => {
-        for (let i = 0; i < 100 && live; i++) {
-          const r = await api("sync", { method: "POST" });
-          status.textContent = "本輪已處理 " + r.processed + " 筆訂單";
-          if (!r.more) break;
-          await new Promise((resolve) => setTimeout(resolve, 600));
-        }
-        if (live) await load();
-      }),
-    "pf-primary",
-  );
-  const download = button("匯出 CSV", () =>
-    run(async () => {
-      const { message } = await api("export.csv?" + params() + "&kind=" + view);
-      if (!live || !message) return;
-      const link = el("a");
-      link.href = URL.createObjectURL(new Blob(["\uFEFF", message], { type: "text/csv;charset=utf-8" }));
-      link.download = `profit-${view}-${from.value}-${to.value}.csv`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    }),
-  );
-  heading.append(box(el("h2", "數據與毛利分析"), stamp), box(download, sync));
+  heading.append(box(el("h2", "數據與毛利分析"), stamp), el("span", "僅供檢視", "pf-readonly"));
   const controls = el("div", null, "pf-row pf-filters");
   const presets = box();
   for (const [name, span] of [
@@ -118,9 +92,6 @@ window.createProfitView = function createProfitView(root, api) {
     campaigns: "行銷歸因",
     channels: "行銷管道",
     orders: "訂單明細",
-    costs: "成本設定",
-    fees: "金流費率",
-    expenses: "廣告與支出",
   };
   for (const [key, title] of Object.entries(sections))
     tabs.append(
@@ -157,17 +128,10 @@ window.createProfitView = function createProfitView(root, api) {
   }
   async function load() {
     if (!live) return;
-    const settings = ["costs", "fees", "expenses"].includes(view);
     [...tabs.children].forEach((b, i) =>
       b.setAttribute("aria-pressed", String(Object.keys(sections)[i] === view)),
     );
-    controls.hidden = download.hidden = settings;
-    content.replaceChildren(el("p", "讀取中…"));
-    if (settings) {
-      config = await api(view);
-      if (live) renderSettings();
-      return;
-    }
+    content.replaceChildren(el("p", "讀取報表中…"));
     response = await api("overview?" + params());
     if (!live) return;
     const { summary: s, state, filtered } = response;
@@ -177,7 +141,6 @@ window.createProfitView = function createProfitView(root, api) {
         ? "上次完整同步 " +
           new Date(state.last_success).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false })
         : "尚未完成首次同步");
-    sync.textContent = state.more ? "繼續同步" : "立即同步";
     const warnings = [];
     if (state.more || state.error_code || !state.last_success) warnings.push("同步尚未完成");
     if (!filtered && response.unrecordedAds.length)
@@ -245,6 +208,7 @@ window.createProfitView = function createProfitView(root, api) {
     const list = response[mode];
     const first =
       mode === "products" ? "商品規格" : mode === "orders" ? "訂單" : mode === "channels" ? "管道" : "活動";
+    if (mode !== "orders" && list.length) content.append(ranking(list, mode));
     const headers = [
       first,
       mode === "products" ? "數量" : "訂單數",
@@ -316,6 +280,25 @@ window.createProfitView = function createProfitView(root, api) {
         }),
       ),
     );
+  }
+
+  function ranking(list, mode) {
+    const panel = el("section", null, "pf-chart pf-rank");
+    const key = mode === "products" ? "扣費後毛利" : "淨利";
+    const top = [...list].sort((a, b) => b.profit - a.profit).slice(0, 5);
+    const peak = Math.max(1, ...top.map(r => Math.abs(r.profit)));
+    panel.append(el("h3", key + "排行 · 前 " + top.length + " 名"));
+    for (const r of top) {
+      const row = el("div", null, "pf-rank-row");
+      const bar = el("div", null, "pf-bar");
+      bar.setAttribute("aria-hidden", "true");
+      const fill = el("span", null, r.profit < 0 ? "pf-loss" : "pf-gain");
+      fill.style.width = (Math.abs(r.profit) / peak * 100) + "%";
+      bar.append(fill);
+      row.append(el("span", r.label === "none" ? "未歸因" : r.label), bar, el("strong", cash(r.profit)));
+      panel.append(row);
+    }
+    return panel;
   }
 
   function metrics(values) {
@@ -397,157 +380,6 @@ window.createProfitView = function createProfitView(root, api) {
     return frame;
   }
 
-  function renderSettings(edit = {}) {
-    const form = el("form", null, "pf-form");
-    const fields = {},
-      numbers = [];
-    function add(key, name, element, scaled = false) {
-      fields[key] = element;
-      if (scaled) {
-        element.min = 0;
-        element.step = "0.01";
-        numbers.push(key);
-        if (edit[key] != null) element.value = edit[key] / 100;
-      } else if (edit[key] != null) element.value = String(edit[key]);
-      form.append(label(name, element));
-      return element;
-    }
-    const amount = (key, name) => add(key, name, input("number", ""), true);
-    const effective = () => add("effective_from", "生效日期", input("date", today));
-    const choices = {};
-    let headers, values;
-    if (view === "costs") {
-      for (const v of config.variants)
-        choices[v.variant_id] = [
-          v.product_title,
-          v.variant_title,
-          "#" + v.variant_id,
-          v.missing ? "待補 " + v.missing : "",
-        ]
-          .filter(Boolean)
-          .join(" · ");
-      if (edit.variant_id) choices[edit.variant_id] ??= edit.variant_id;
-      const variant = add("variant_id", "已售商品規格", select(choices));
-      variant.required = true;
-      const start = effective();
-      variant.onchange = () => {
-        start.value = config.variants.find((v) => v.variant_id === variant.value)?.first_day || today;
-      };
-      if (!edit.id) variant.onchange();
-      amount("unit_cost_cents", "單位成本（TWD）");
-      headers = ["規格", "生效日期", "單位成本"];
-      values = (r) => [choices[r.variant_id] || r.variant_id, r.effective_from, cash(r.unit_cost_cents)];
-    } else if (view === "fees") {
-      const { unknown, ...methods } = config.gateways;
-      add("gateway_key", "付款方式", select(methods));
-      effective();
-      amount("rate_bps", "費率（%）").max = 100;
-      amount("fixed_fee_cents", "每筆固定費（TWD）");
-      add("refund_fee_policy", "退款時", select({ keep: "保留費用", return_rate: "退還比例費" }));
-      add("is_active", "狀態", select({ 1: "啟用", 0: "停用" }, 1));
-      headers = ["金流", "生效日期", "費率", "固定費", "退款", "狀態"];
-      values = (r) => [
-        methods[r.gateway_key],
-        r.effective_from,
-        pct(r.rate_bps / 10000),
-        cash(r.fixed_fee_cents),
-        r.refund_fee_policy === "keep" ? "保留費用" : "退還比例費",
-        r.is_active ? "啟用" : "停用",
-      ];
-    } else {
-      const cats = { ads: "廣告", fixed: "固定", other: "雜支" };
-      const modes = { shared: "按淨營收分攤", channel: "管道", campaign: "活動" };
-      const channels = {};
-      for (const c of config.campaigns) {
-        choices[c.campaign_key] = [
-          c.utm_campaign,
-          c.utm_source,
-          c.utm_medium,
-          c.campaign_key.startsWith("event:") ? c.campaign_key : "",
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        if (c.utm_source) channels[c.utm_source] = c.utm_source;
-      }
-      add("expense_month", "月份", input("month", today.slice(0, 7)));
-      add("category", "支出分類", select(cats));
-      add("expense_type", "類型", select(config.types));
-      amount("amount_cents", "金額（TWD）");
-      const mode = add("allocation_method", "歸屬", select(modes));
-      const campaign = add("campaign_key", "活動", select(choices));
-      const channel = add("channel_key", "管道", select(channels));
-      mode.onchange = () => {
-        for (const [k, field] of [
-          ["campaign", campaign],
-          ["channel", channel],
-        ]) {
-          field.parentNode.hidden = field.disabled = mode.value !== k;
-          field.required = !field.disabled;
-        }
-      };
-      mode.onchange();
-      headers = ["月份", "分類", "類型", "金額", "歸屬"];
-      values = (r) => [
-        r.expense_month,
-        cats[r.category],
-        config.types[r.expense_type],
-        cash(r.amount_cents),
-        choices[r.campaign_key] || r.channel_key || modes[r.allocation_method],
-      ];
-    }
-    const save = el("button", edit.id ? "儲存修改" : "新增", "pf-primary");
-    save.type = "submit";
-    form.append(save);
-    if (edit.id) form.append(button("取消", () => renderSettings()));
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      const body = {};
-      for (const [k, field] of Object.entries(fields)) {
-        if (field.disabled) continue;
-        body[k] = numbers.includes(k)
-          ? Math.round(Number(field.value) * 100)
-          : k === "is_active"
-            ? Number(field.value)
-            : field.value;
-      }
-      run(async () => {
-        await api(view + (edit.id ? "/" + edit.id : ""), { method: edit.id ? "PATCH" : "POST", body });
-        await load();
-      });
-    };
-    const help =
-      view === "expenses"
-        ? "月費用依當月天數分攤。已指定活動的支出不會重複扣除。"
-        : "既有成本與費用快照會保留。新增設定只會補齊生效日起尚未填寫的數字。";
-    content.replaceChildren(
-      el("h3", sections[view]),
-      el("small", help),
-      form,
-      table(
-        [...headers, "操作"],
-        config.list.map((r) => [
-          ...values(r),
-          box(
-            button("編輯", () => {
-              renderSettings(r);
-              content.scrollIntoView({ block: "nearest" });
-            }),
-            button(
-              "刪除",
-              () => {
-                if (confirm("確定刪除這筆設定或支出？"))
-                  run(async () => {
-                    await api(view + "/" + r.id, { method: "DELETE" });
-                    await load();
-                  });
-              },
-              "pf-delete",
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
   run(load);
   const dispose = () => {
     live = false;
