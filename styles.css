@@ -1183,3 +1183,13 @@ button { cursor: pointer; }
   .chat-head-actions #takeoverBtn { grid-column: 1 / -1; }
   .chat-head-actions .btn { font-size: 14px; padding-inline: 6px; }
 }
+
+.case-handoff { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; }
+.case-handoff h3 { font-size: 15px; color: #1e40af; margin: 3px 0 0; }
+.case-handoff .case-notes-help { line-height: 1.55; color: #475569; }
+.case-followup textarea { font-size: 16px; resize: vertical; padding: 8px 10px; line-height: 1.45; }
+#handoffStatus { color: #166534; }
+#handoffStatus.is-dirty { color: #92400e; }
+#privateCaseNotes summary { font-size: 13px; font-weight: 700; color: #475569; cursor: pointer; padding: 5px 0; }
+#privateCaseNotes { min-width: 0; }
+.case-followup .case-summary-text { max-height: 8em; overflow-y: auto; }

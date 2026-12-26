@@ -246,6 +246,10 @@
     copyCaseIdBtn: document.getElementById("copyCaseIdBtn"),
     activeCaseBadges: document.getElementById("activeCaseBadges"),
     activeCaseSummary: document.getElementById("activeCaseSummary"),
+    resolutionResult: document.getElementById("resolutionResult"),
+    aiHandoff: document.getElementById("aiHandoff"),
+    handoffStatus: document.getElementById("handoffStatus"),
+    privateCaseNotes: document.getElementById("privateCaseNotes"),
     caseNotes: document.getElementById("caseNotes"),
     saveCaseNotesBtn: document.getElementById("saveCaseNotesBtn"),
     caseStatusActions: document.getElementById("caseStatusActions"),
@@ -496,6 +500,8 @@
   }
 
   function showLogin(message) {
+    caseEditor = null;
+    els.caseNotes.value = els.resolutionResult.value = els.aiHandoff.value = "";
     stopTimers();
     closeCreateCaseModal();
     closeAddProductModal();
@@ -622,6 +628,7 @@
     const isAi = ["assistant", "ai", "bot", "deepseek", "system"].includes(roleRaw) || msg.isAi === true;
     return {
       id: String(msg.id || msg.message_id || msg.messageId || ""),
+      handoffContext: (msg.messageType || msg.message_type) === "ai_handoff_context",
       resolvedContext: (msg.messageType || msg.message_type) === "ai_resolved_context",
       role: roleRaw === "operator" ? "operator" : isAi ? "assistant" : "user",
       content: String(msg.content || msg.text || msg.message || msg.body || ""),
@@ -664,6 +671,9 @@
       category: String(item.category || ""),
       summary: String(item.summary || ""),
       status: ["open", "in_progress", "resolved"].includes(status) ? status : "open",
+      resolution_result: String(item.resolutionResult ?? item.resolution_result ?? ""),
+      ai_handoff: String(item.aiHandoff ?? item.ai_handoff ?? ""),
+      ai_handoff_at: item.aiHandoffAt ?? item.ai_handoff_at ?? null,
       internal_notes: String(item.internal_notes || item.internalNotes || ""),
       created_at: item.created_at || item.createdAt || "",
       updated_at: item.updated_at || item.updatedAt || "",
@@ -819,6 +829,34 @@
     });
   }
 
+  let caseEditor = null;
+
+  function updateHandoffStatus() {
+    const item = state.selectedCase;
+    if (!item || !caseEditor) return;
+    const dirty = caseEditor.dirty;
+    const conflict = dirty && caseEditor.version !== item.updated_at;
+    els.handoffStatus.classList.toggle("is-dirty", dirty);
+    els.handoffStatus.textContent = conflict ? "案件有新版本。請先複製草稿，重新選取案件後核對。"
+      : dirty ? "尚未儲存。按下結案也會一起儲存。"
+      : !(item.resolution_result || item.ai_handoff) ? "未填寫時，結案後只提供案件狀態。"
+      : item.status === "resolved" ? "已儲存 · AI 會參考最近一次結案的交接。"
+      : "已儲存 · 結案後生效。";
+  }
+
+  function markCaseDirty() {
+    if (!caseEditor) return;
+    caseEditor.dirty = true;
+    updateHandoffStatus();
+  }
+
+  function canLeaveCase() {
+    if (caseEditor?.saving) return false;
+    if (caseEditor?.dirty && !window.confirm("尚有未儲存的案件內容，確定要放棄修改嗎？")) return false;
+    caseEditor = null;
+    return true;
+  }
+
   function renderCaseFollowup() {
     const item = state.selectedCase;
     if (!item) {
@@ -829,7 +867,21 @@
     els.caseFollowup.hidden = false;
     els.activeCaseId.textContent = item.case_id;
     els.activeCaseSummary.textContent = item.summary || "尚無交接摘要";
-    if (document.activeElement !== els.caseNotes) els.caseNotes.value = item.internal_notes || "";
+    const changed = caseEditor?.id !== item.case_id;
+    if (changed || (!caseEditor.dirty && !caseEditor.saving && caseEditor.version !== item.updated_at)) {
+      caseEditor = { id: item.case_id, version: item.updated_at, dirty: false, saving: false };
+      els.caseNotes.value = item.internal_notes;
+      els.resolutionResult.value = item.resolution_result;
+      els.aiHandoff.value = item.ai_handoff;
+      if (changed) {
+        els.privateCaseNotes.open = false;
+        els.releaseAiOnResolve.checked = true;
+      }
+    }
+    updateHandoffStatus();
+    for (const el of [els.caseNotes, els.resolutionResult, els.aiHandoff, els.saveCaseNotesBtn, els.releaseAiOnResolve]) {
+      el.disabled = caseEditor.saving;
+    }
 
     clearNode(els.activeCaseBadges);
     const status = caseStatusMeta(item.status);
@@ -843,15 +895,16 @@
       btn.type = "button";
       btn.className = `btn ${className} btn-block`;
       btn.textContent = label;
+      btn.disabled = caseEditor.saving;
       btn.addEventListener("click", handler);
       els.caseStatusActions.appendChild(btn);
     };
 
     if (item.status === "open") {
       addAction("接手處理", "btn-primary", () => updateCaseStatus("in_progress"));
-      addAction("標記結案", "btn-success", () => updateCaseStatus("resolved"));
+      addAction("儲存並結案", "btn-success", () => updateCaseStatus("resolved"));
     } else if (item.status === "in_progress") {
-      addAction("標記結案", "btn-success", () => updateCaseStatus("resolved"));
+      addAction("儲存並結案", "btn-success", () => updateCaseStatus("resolved"));
     } else {
       addAction("重新開啟", "btn-secondary", () => updateCaseStatus("open"));
     }
@@ -1037,7 +1090,9 @@
         meta.textContent = msg.instructionApplied
           ? "DeepSeek AI（已依右側新指示即時調整回覆）"
           : "DeepSeek AI（預設風格）";
-        if (msg.resolvedContext) {
+        if (msg.handoffContext) {
+          meta.textContent = "DeepSeek AI · 已帶入人工交接" + (msg.instructionApplied ? "及單客指令" : "");
+        } else if (msg.resolvedContext) {
           meta.textContent = "DeepSeek AI · 已帶入結案狀態" + (msg.instructionApplied ? "及單客指令" : "");
         }
       } else {
@@ -1184,7 +1239,7 @@
       if (state.selectedCaseId) {
         const fresh = state.lookupCases.find((item) => item.case_id === state.selectedCaseId)
           || state.cases.find((item) => item.case_id === state.selectedCaseId);
-        if (fresh) state.selectedCase = Object.assign({}, state.selectedCase, fresh);
+        if (fresh && fresh.updated_at >= state.selectedCase.updated_at) state.selectedCase = fresh;
       } else if (state.selectedUserId && !state.selectedCase) {
         const active = findActiveCaseForUser(state.selectedUserId);
         if (active) {
@@ -1250,6 +1305,7 @@
   }
 
   async function selectUser(userId) {
+    if (!canLeaveCase()) return;
     const user = ensureUser(userId);
     if (!user || !user.userId) return;
     state.selectedUserId = userId;
@@ -1273,6 +1329,7 @@
       const data = await api(`/admin/cases/${encodeURIComponent(caseId)}`);
       const item = normalizeCase((data && data.case) || data);
       if (!item.case_id) throw new Error("找不到這個案件。");
+      if (!canLeaveCase()) return;
       state.selectedCase = item;
       state.selectedCaseId = item.case_id;
       const user = ensureUser(item.user_id, item);
@@ -1296,6 +1353,11 @@
   async function toggleTakeover() {
     if (!state.selectedUser) return;
     const paused = state.selectedUser.mode === "human_active";
+    if (paused && (caseEditor?.dirty || caseEditor?.saving)) {
+      showToast("請先儲存交接或選擇「儲存並結案」，再恢復 AI。", "error");
+      setMobilePanel("intervene");
+      return;
+    }
     const path = paused ? "/admin/release" : "/admin/takeover";
     els.takeoverBtn.disabled = true;
     try {
@@ -1373,45 +1435,40 @@
     }
   }
 
-  async function saveCaseNotes() {
-    if (!state.selectedCaseId) return;
-    els.saveCaseNotesBtn.disabled = true;
-    try {
-      const data = await api(`/admin/cases/${encodeURIComponent(state.selectedCaseId)}`, {
-        method: "PATCH",
-        body: { internal_notes: els.caseNotes.value },
-      });
-      state.selectedCase = normalizeCase((data && data.case) || Object.assign({}, state.selectedCase, { internal_notes: els.caseNotes.value }));
-      await loadCases({ silent: true });
-      renderCaseFollowup();
-      showToast("已儲存內部交接備註", "success");
-    } catch (error) {
-      if (error.status !== 401) showToast(error.message || "儲存備註失敗", "error");
-    } finally {
-      els.saveCaseNotesBtn.disabled = false;
-    }
-  }
-
   async function updateCaseStatus(status) {
-    if (!state.selectedCaseId) return;
-    const body = { status };
-    if (status === "resolved") body.release_ai = Boolean(els.releaseAiOnResolve.checked);
+    const editor = caseEditor;
+    if (!editor || editor.saving || editor.id !== state.selectedCaseId) return;
+    const body = {
+      status,
+      expected_updated_at: editor.version,
+      internal_notes: els.caseNotes.value,
+      resolution_result: els.resolutionResult.value.trim(),
+      ai_handoff: els.aiHandoff.value.trim(),
+      release_ai: status === "resolved" && els.releaseAiOnResolve.checked,
+    };
+    editor.saving = true;
+    renderCaseFollowup();
     try {
-      const data = await api(`/admin/cases/${encodeURIComponent(state.selectedCaseId)}`, {
-        method: "PATCH",
-        body,
-      });
-      state.selectedCase = normalizeCase((data && data.case) || Object.assign({}, state.selectedCase, { status }));
-      if (status === "resolved" && body.release_ai && state.selectedUser) {
+      const data = await api(`/admin/cases/${encodeURIComponent(editor.id)}`, { method: "PATCH", body });
+      if (editor !== caseEditor) return;
+      if (!data.ok || !data.case || data.case.resolutionResult !== body.resolution_result ||
+          data.case.aiHandoff !== body.ai_handoff) throw new Error("無法確認交接內容已儲存，請核對案件。");
+      state.selectedCase = normalizeCase(data.case);
+      editor.dirty = false;
+      if (body.release_ai && state.selectedUser?.userId === state.selectedCase.user_id) {
         state.selectedUser.mode = "normal";
         const listed = state.users.find((user) => user.userId === state.selectedUserId);
         if (listed) listed.mode = "normal";
       }
-      await Promise.all([loadCases({ silent: true }), loadUsers({ silent: true })]);
-      renderChatHeader();
-      showToast(status === "resolved" ? "案件已結案" : status === "in_progress" ? "已接手處理" : "案件已重新開啟", "success");
+      showToast(status === "resolved" ? "交接已儲存，案件已結案" : status === "in_progress" ? "已接手處理"
+        : status === "open" ? "案件已重新開啟" : "已儲存交接與備註", "success");
+      loadCases({ silent: true });
+      if (status) loadUsers({ silent: true });
     } catch (error) {
-      if (error.status !== 401) showToast(error.message || "更新案件狀態失敗", "error");
+      if (error.status !== 401) showToast(error.message || "儲存失敗，請核對後再試。", "error");
+    } finally {
+      editor.saving = false;
+      if (editor === caseEditor) renderChatHeader();
     }
   }
 
@@ -3200,7 +3257,8 @@
     els.createCaseBtn.addEventListener("click", openCreateCaseModal);
     els.saveInstructionBtn.addEventListener("click", saveInstruction);
     els.clearInstructionBtn.addEventListener("click", clearInstruction);
-    els.saveCaseNotesBtn.addEventListener("click", saveCaseNotes);
+    for (const el of [els.caseNotes, els.resolutionResult, els.aiHandoff]) el.addEventListener("input", markCaseDirty);
+    els.saveCaseNotesBtn.addEventListener("click", () => updateCaseStatus());
     els.copyCaseIdBtn.addEventListener("click", copyCaseId);
     els.leftTabCases.addEventListener("click", () => setLeftMode("cases"));
     els.leftTabUsers.addEventListener("click", () => setLeftMode("users"));

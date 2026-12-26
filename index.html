@@ -169,15 +169,25 @@
                 <p class="case-summary-label">AI 交接摘要</p>
                 <p id="activeCaseSummary" class="case-summary-text"></p>
               </div>
-              <label for="caseNotes">內部交接備註</label>
-              <textarea id="caseNotes" rows="2" placeholder="寫下接手進度、已回覆重點或待確認事項"></textarea>
-              <p class="case-notes-help">僅客服內部可見，不會發給客人</p>
-              <button id="saveCaseNotesBtn" class="btn btn-secondary btn-block" type="button">儲存備註</button>
-              <div id="caseStatusActions" class="case-status-actions"></div>
+              <section class="case-handoff" aria-labelledby="handoffTitle">
+                <h3 id="handoffTitle">人工處理後交給 AI</h3>
+                <p class="case-notes-help">結案後，AI 回覆時會參考這兩欄。請勿填入個資、密碼或產品金鑰。</p>
+                <label for="resolutionResult">處理結果</label>
+                <textarea id="resolutionResult" maxlength="500" rows="2" placeholder="例：已重新寄送安裝說明，等待客人確認"></textarea>
+                <label for="aiHandoff">交接備註（給 AI）</label>
+                <textarea id="aiHandoff" maxlength="500" rows="2" placeholder="例：已核對過訂單，若仍未收到，先確認垃圾郵件匣"></textarea>
+                <p id="handoffStatus" class="case-notes-help" role="status"></p>
+              </section>
+              <details id="privateCaseNotes">
+                <summary>客服內部備註（不提供給 AI）</summary>
+                <textarea id="caseNotes" aria-label="客服內部備註" rows="2" placeholder="僅供客服團隊查看"></textarea>
+              </details>
+              <button id="saveCaseNotesBtn" class="btn btn-secondary btn-block" type="button">儲存交接與備註</button>
               <label id="releaseAiWrap" class="release-ai-wrap" hidden>
                 <input id="releaseAiOnResolve" type="checkbox" checked>
                 結案同時恢復 AI
               </label>
+              <div id="caseStatusActions" class="case-status-actions"></div>
             </div>
             <section class="intervene-block">
               <h3>1. 快速語氣／情境標籤（可隨時切換）</h3>
