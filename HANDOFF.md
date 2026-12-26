@@ -4,6 +4,15 @@
 
 ## 目前進度
 
+### 2026-12-26 21:42 (UTC+7) [Codex] 結案交接與單客 LINE Push，店主已要求直接發布
+
+- 後端 PR #13 `0e09663b77d4bc7b4f0f5aad738a829733a32386` 更新 worker.js、tests/cases.test.js、tests/helpers.js、新增 migrations/0011_case_ai_handoff.sql。前端 PR #10 `aa230141b96d40b9a9d7d1595b574748f914ec2a` 更新 app.js、index.html、styles.css。這次交接規格取代舊版僅提供案件狀態的說明。SYSTEM_PROMPT 及預設語氣未變。
+- 客服先儲存處理結果及交接，再恢復 AI。最近結案的指定欄位提供給既有模型，排除舊對話與客服內部備註。有進行中案件優先。勿填敏感資料。無法自動取得 LINE App 人工回覆。另含老闆單客 Push 預覽與確認。
+- 隔離測試 84/84、五種視窗寬度及無綁定 dry-run 通過。原入口在本機 Miniflare 有既有測試匯出相容問題，透過僅轉出預設處理器測試通過。分支建置 795cbb31-f886-482e-bb86-a39b8eb68edc 成功。未發送真實訊息。
+- 2026-12-26 21:42 (UTC+7) [Codex] 正式 dgtwcsbot-db 已執行 migrations/0010_owner_line_push.sql，驗證確認紀錄表及三索引。
+- 2026-12-26 21:42 (UTC+7) [Codex] 同庫已執行 migrations/0011_case_ai_handoff.sql，確認 cases 三個新增欄位。勿重跑。未回填舊案。
+- 下一步依序發布後端與前端，核對正式版本。回滾基準 Pages 0c4d5cd8-1f15-4b41-a18c-1c99eaab0889、Worker 部署 e67bf5f6-0c21-4122-b042-b4b0772a39b7 版本 02943c60-b149-4dcc-aff6-dc7866e07c01。回滾保留新增欄位及紀錄。
+
 ### 2026-12-26 21:03 (UTC+7) [Codex] 結案後改由 AI 依案件狀態生成回覆，取代前版固定簡答
 
 - [後端 Draft PR #13](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/13) `d8309d54251a24c477042fdf85c7289fa0fe0c86` 更新 `worker.js`、`tests/cases.test.js`、`MASTER_PLAN.md`。[前端 Draft PR #10](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/10) `5624576bec31d6986fc32e52341a6fe51795bcc9` 更新 `app.js`、`MASTER_PLAN.md`。兩邊另同步 `HANDOFF.md`。簽核以最新 PR head 為準。
