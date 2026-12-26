@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-27 06:58 (UTC+7) [Codex] Shopify 店主驗證進度與後端 #16
+- 06:52 (UTC+7) [Codex] #15 main 63da64fd，同一提交的 #172 程式、執行環境、綁定皆與 #171 一致。為完成加密設定對齊版本 848ec12c-27dc-41b5-b677-48fb39113831，部署 5c522973-82df-40c5-aa01-edfbeb1a9580。
+- 06:55 (UTC+7) [Codex] 正式環境新增兩項 App 加密設定。#173 版本 9cc99691-248b-480d-8d83-2540299e4140，部署 85de3f03-90b0-4ec1-b6ab-13efa7623ba9，100%。店主對應尚待確認。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，前端 #12 bfde4830 保留草稿，無 D1 異動。
+- 內嵌頁驗證失敗，本機 workerd 重現 redirect 模式不相容。後端 #16 17079e703ca96587328419f612deaacf67cf7026（profit/shopify.js、tests/profit-app.test.js）改手動拒絕轉址，98 項測試及 dry-run 通過。下一步部署修正、完成店主綁定及 CSV 驗收，通過前保留 Dashboard 設定。
+
 ### 2026-12-27 06:42 (UTC+7) [Codex] Phase 3.5 入口已發布，待店主本人驗證
 - 06:37 (UTC+7) [Codex] 後端 #15（50a23367）合併 63da64fd75d564b5a7a32e41013d7c2bde149c43，worker.js 僅新增 6 行、profit/ 與測試隨版。正式 dgtwcsbot #170 版本 af7e7f35-4d3d-4b1e-9ff1-43ff7d76994a，部署 7590905d-9b0d-4cee-8e86-c0a19620663c。未變更 SYSTEM_PROMPT。
 - 06:37 (UTC+7) [Codex] 僅將唯一啟用中的個人 owner 對應設為正式加密設定，版本 e9e267f2-bb49-4c8c-913d-d747047e842b，部署 5b6f9c7b-19c5-4e33-9e79-cde18f80e2ae，100%。未修改帳號，無遷移。前端 #12（8d22bea68d3255604de6b651a0100a1ba679d702）仍為草稿，Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 保留原操作。
