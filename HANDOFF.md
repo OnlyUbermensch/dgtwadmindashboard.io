@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-26 23:25 (UTC+7) [Codex] 老闆個人帳號 Passkey 正式發布
+
+- 2026-12-26 23:24 (UTC+7) [Codex] 後端 #11 `070b6618a78f5d742870d75485d167240dfa663f` 合併為 `d6dfcf3bd4507975832604c55cf299f2157ae375`，main 建置 ac3f40b7-79f9-40f7-9fce-283ad81b328c 成功，Worker dgtwcsbot 部署 2f8de734-f301-4a3b-a09b-ae237b914d89，版本 #161 b2eb3835-8938-47e0-b490-6e2711d9252d，100% 流量。首頁 200，匿名讀取密鑰清單、案件和 Push 預覽皆 401。
+- 2026-12-26 23:25 (UTC+7) [Codex] 前端 #7 `0f60d725308878fdd335d335cfe3da3e6372b1b4` 合併為 `7d1d26f5083eab1a6c76bad03e0c313e5b65eced`，dgtwcsbot-admindashboard 正式 Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 成功。核對正式 HTML、JS、CSS 與安全標頭。D1 0009 已完成，勿重跑。
+- 下一步由本人使用啟用中的老闆個人帳號，於「個人安全」綁定裝置，確認實機登入。保留密碼與主權杖，不代設帳號。上線前版本及回復順序參閱下方紀錄。此後的 Profit Analytics 草稿不在正式版。
+
 ### 2026-12-26 23:22 (UTC+7) [Codex] 老闆個人帳號 Passkey 發布準備與正式 0009
 
 - 店主指示上線。後端 #11 `0b4139240068c7332fde76cdbfcbe9e81ee15a65` 整合 worker.js、passkeys.js、package.json、package-lock.json、tests/passkeys.test.js 及 migrations/0009_admin_passkeys.sql。前端 #7 `dd296bcca1d593c8332c3679d33fcc93bf38c85b` 整合 app.js、index.html、passkeys.js、styles.css。保留後端 #13、前端 #10 的 LINE Push 與結案交接，兩邊 HANDOFF.md 補齊前次紀錄。
