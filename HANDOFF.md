@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-27 20:04 (UTC+7) [Codex] 歷史訂單與本機試匯預覽
+- 後端 Draft #19 程式 207ce6a12b84adb45b6005546f1b882db9785d1d，前版 636a254dd587d3d350c748db95f1853c062e76bb。profit/{api,common,import,shopify-ui,sync}.js、tests/profit{,-app}.test.js 與 migrations/0013_profit_import.sql 增加店主限定一次性檔案核對、原始支出與金流保留及自始成本補缺。歷史補抓與增量游標分離。前端 Dashboard 維持唯讀，後端 #18 與前端 #13 同步 HANDOFF.md。
+- 本機測試 102 項通過，隔離試匯及手機、桌面驗證完成。0012、0013 未套用，未匯入正式資料，未連接正式 Stripe。無新正式部署。Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949 部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步等店主親自預覽並明確核准才合併或部署。確認訂單串接歷史讀取權限、Stripe 唯讀連線與實際對帳。資料遷移等店主另行指示交給 DGTW Muse，支出週期與通道費率尚未自動計入損益，其他設定另待核對。禁止將原始檔或憑證加入 Git。
+
 ### 2026-12-27 17:33 (UTC+7) [Codex] 只限預覽，所有新版均須店主本人預覽及核准才可部署
 - 後端 Draft #19 636a254dd587d3d350c748db95f1853c062e76bb，以 #17 e917c628 為基線。修改 worker.js 排程一個參數、profit/{api,queries,shopify-ui,shopify,stripe,sync}.js、tests/profit*.test.js，新增 migrations/0012_profit_history_stripe.sql 草稿。SYSTEM_PROMPT 未變。前端維持 #12 de0612c7 唯讀。兩邊交接記於 #18、#13 與後端 #19。
 - 首次只取 60 天，之後僅追蹤異動。草稿新增店主指定起訖日、分頁續傳、獨立進度、跨年與重試、Stripe 唯讀核對。測試 101 項、2026-04 GraphQL schema、dry-run、三個畫面尺寸通過。正式訂單權限、Stripe 及財務數據未改。未執行 0012 或正式部署。仍為 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
