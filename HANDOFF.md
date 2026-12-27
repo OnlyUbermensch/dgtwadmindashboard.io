@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-27 07:09 (UTC+7) [Codex] Shopify 已驗收，唯讀切換待核准
+- 07:02 (UTC+7) [Codex] 店主核准後端 #16 ce544802，合併 10aebed317bb556ddca16d9b73e3dc9bcdacd217（profit/shopify.js、tests/profit-app.test.js、HANDOFF.md）。正式 Worker #176 e23277a2-e8ea-4e61-b756-c330476c61aa，部署 d0549329-1450-4791-aacd-3124c618cd59，100%。修正轉址相容性後 Shopify 線上店主驗證通過。
+- 07:04 (UTC+7) [Codex] 新增正式加密店主對應，四項已齊。dgtwcsbot #177 b07d19ba-71a2-483d-8832-913591388abe，部署 b89dc14c-651c-43aa-a393-c93cefa44255，100%。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 未變，無 migration。
+- 07:07 (UTC+7) [Codex] 正式 Shopify 內嵌頁驗收 PASS。規格成本、金流費率、廣告與支出、同步狀態皆可載入。Chrome 下載趨勢 CSV（2029-12-01 至 2029-12-27，2.6 KB）。未在正式環境測試財務寫入或手動同步，未發送 LINE 訊息。隔離測試 98 項、Wrangler dry-run、320/390/1440 px 模擬介面 PASS。
+- 後端 Draft #17 f5b97b9a6076588ec87b8de5e621acb66200231a（profit/api.js、profit/shopify.js、tests/profit-app.test.js、tests/profit.test.js）移除配對提示並限制 Dashboard 只讀。前端 Draft #12 c1a63c9b66ffe1462e65ec2f926009056932f794（app.js、profit.js、styles.css）移除操作，保留報表。兩邊已同步 HANDOFF.md。下一步核對兩個 head，待店主批准後先發布 #17，再部署 #12 並驗證，必要時回到上列 #177 和 Pages。
+
 ### 2026-12-27 06:58 (UTC+7) [Codex] Shopify 店主驗證進度與後端 #16
 - 06:52 (UTC+7) [Codex] #15 main 63da64fd，同一提交的 #172 程式、執行環境、綁定皆與 #171 一致。為完成加密設定對齊版本 848ec12c-27dc-41b5-b677-48fb39113831，部署 5c522973-82df-40c5-aa01-edfbeb1a9580。
 - 06:55 (UTC+7) [Codex] 正式環境新增兩項 App 加密設定。#173 版本 9cc99691-248b-480d-8d83-2540299e4140，部署 85de3f03-90b0-4ec1-b6ab-13efa7623ba9，100%。店主對應尚待確認。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，前端 #12 bfde4830 保留草稿，無 D1 異動。
