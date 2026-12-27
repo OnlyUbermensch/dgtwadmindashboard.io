@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-27 17:33 (UTC+7) [Codex] 只限預覽，所有新版均須店主本人預覽及核准才可部署
+- 後端 Draft #19 636a254dd587d3d350c748db95f1853c062e76bb，以 #17 e917c628 為基線。修改 worker.js 排程一個參數、profit/{api,queries,shopify-ui,shopify,stripe,sync}.js、tests/profit*.test.js，新增 migrations/0012_profit_history_stripe.sql 草稿。SYSTEM_PROMPT 未變。前端維持 #12 de0612c7 唯讀。兩邊交接記於 #18、#13 與後端 #19。
+- 首次只取 60 天，之後僅追蹤異動。草稿新增店主指定起訖日、分頁續傳、獨立進度、跨年與重試、Stripe 唯讀核對。測試 101 項、2026-04 GraphQL schema、dry-run、三個畫面尺寸通過。正式訂單權限、Stripe 及財務數據未改。未執行 0012 或正式部署。仍為 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步以 DGTW Muse 逐筆核對 Profitario，缺少期間、對應或條件不臆填。勿將真實資料寫入 Git。核實歷史授權與限制金鑰前不得宣稱實際串接，未經預覽核准不部署。
+
 ### 2026-12-27 07:15 (UTC+7) [Codex] 發布後交接草稿
 - 本次只改兩個 HANDOFF.md，後端 #18 f73a6f83f5595100c2437a427b074c17ba82e0a4、前端 #13 9ae63106a43ea38ba0e4e1d0e8b43d13acfbf92a。未另部署、無 migration。正式版本仍是後端 #17 e917c628，Worker #181 部署 dba6bf27-cc6c-461a-970f-0371294bced9，以及前端 #12 de0612c7，Pages 部署 de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
 - 正式 https://dgtwcsbot-admindashboard.pages.dev 可開啟登入頁。此瀏覽器未登入該站，正式登入後報表畫面未實測。既有 GitHub Pages 分頁未變更。下一步使用正式 Pages 網址核對登入後圖表及下一輪同步，再依專案規則合併兩份交接紀錄。
