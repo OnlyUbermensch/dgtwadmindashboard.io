@@ -4,6 +4,11 @@
 
 ## 目前進度
 
+### 2026-12-27 20:14 (UTC+7) [Codex] 店主 App 匯入核對與歷史權限檢查
+- 後端 Draft #19 程式 806a5b0e5b528fea48688422a2de8e82f6669e68，更新 migrations/0013_profit_import.sql、profit/{api,import,queries,report,shopify-ui,sync}.js、tests/profit{,-app}.test.js。識別讀單 App 與已授權範圍。加入核對碼預檢、預覽、匯入後本機逐欄比對、日分攤及費用試算。金流規則缺生效日，不回填。保留原設定供核對，不變更時區或稅務。前端唯讀不變。交接同步後端 #18、#19 及前端 #13。
+- 105 項隔離測試、GraphQL 2026-04、Wrangler dry-run、三種寬度及本機試匯通過。0012、0013 尚未正式執行，未寫入或部署。正式 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949 部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步等店主本人預覽與明確核准。核對讀單 App 的 read_orders 及 read_all_orders、正式 Stripe 唯讀驗收和兩邊日期口徑。經獨立核准後才可登記本機檔案核對碼及交接 DGTW Muse 執行一次性匯入。不得重做取數、改動原檔、公開原始明細或憑證。
+
 ### 2026-12-27 20:04 (UTC+7) [Codex] 歷史訂單與本機試匯預覽
 - 後端 Draft #19 程式 207ce6a12b84adb45b6005546f1b882db9785d1d，前版 636a254dd587d3d350c748db95f1853c062e76bb。profit/{api,common,import,shopify-ui,sync}.js、tests/profit{,-app}.test.js 與 migrations/0013_profit_import.sql 增加店主限定一次性檔案核對、原始支出與金流保留及自始成本補缺。歷史補抓與增量游標分離。前端 Dashboard 維持唯讀，後端 #18 與前端 #13 同步 HANDOFF.md。
 - 本機測試 102 項通過，隔離試匯及手機、桌面驗證完成。0012、0013 未套用，未匯入正式資料，未連接正式 Stripe。無新正式部署。Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949 部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
