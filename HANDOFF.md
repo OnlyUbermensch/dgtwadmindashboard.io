@@ -4,6 +4,15 @@
 
 ## 目前進度
 
+### 2026-12-27 21:20 (UTC+7) [Codex] Phase 2D、2E · 後端 Draft #21（基於 #20）與前端 Draft #14
+
+- 後端 #20 `02acbead95f7b87beebec8afb900a75d6bbcb3b0`；#21 `719dfc7fa00bc7645306d53b3bfaf625b81c882c` → `49bbe753f3c6ea7f701b7bf7fde1c722720a9c73`。worker.js、support-privacy.js、profit/{worker,api,shopify,shopify-ui,report-ui,sync}.js、profit/SHOPIFY_APP.md、profit/schema/0001_identity.sql（僅獨立空庫設計）、subscriptions/worker.js、security/preflight.mjs 及 tests/ 內的 cases、dashboard、helpers、isolation、product-kb、profit-app、profit、support-privacy 測試。分離三個服務，訂閱僅未連線狀態。調整空趨勢顯示。#20 為中間版本，請勿單獨上線。
+- 前端 #14 `40c54745844ffbaf12285335b3918c036585dae2`，app.js、profit.js、styles.css。個人店主從 Dashboard 另開 Shopify 唯讀報表和既有訂閱 App。採獨立財務驗證，客服登入只用於客服。
+- 本機合成測試 #20 102/102，#21 111/111，語法與三個入口無綁定打包通過。離線 Chrome 寬度 320、390、768、1440，模擬分頁、拒絕、撤權及空報表通過。核心提示未改。正式資料、登入及權限未試跑。
+- 下一步為店主親自預覽，核准隔離切換及財務權限規範例外後再做實際資源與授權盤點、分庫及逐筆對帳、獨立測試環境驗收、舊版撤權、額度與回復演練。新版本不相容舊共用設定，禁止原地直接部署。#19 與資料匯入仍暫緩。
+
+僅草稿。未執行正式 migration、改參數、擴權、傳送訊息或部署。正式版本沿用 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949（部署 dba6bf27-cc6c-461a-970f-0371294bced9）、Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。先由店主預覽並明確核准指定版本，禁止自動合併。
+
 ### 2026-12-27 21:08 (UTC+7) [Codex] Phase 2C · 後端 Draft #20 `02acbead95f7b87beebec8afb900a75d6bbcb3b0`
 
 店主已確認 MASTER PLAN v2 及 2C、2D、2E 開發，未批准上線。worker.js、support-privacy.js 及 tests/{helpers,dashboard.test,product-kb.test,support-privacy.test}.js 將個人訂單交由會員中心核實，停止未驗證綁定及自動通知。保留人工 Push，圖片引導改用文字或 LINE 人工。原核心提示逐字未改。合成測試 102/102，無綁定 dry-run 通過。下一步拆分服務、前端入口和 2E 驗收。後端 #19 仍暫緩。
