@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-27 07:12 (UTC+7) [Codex] Phase 3.5 正式切換完成
+- 07:11 (UTC+7) [Codex] 後端 #17 核准 head 3bbe9ff2603c795c77726db8d6187751f70adf26，合併 e917c628a4f3570167288a9c440f1ae2cc1effb6。profit/api.js、profit/shopify.js、tests/profit-app.test.js、tests/profit.test.js、HANDOFF.md。dgtwcsbot #181 版本 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9，100%，四項加密設定保留。移除配對提示，Dashboard 老闆僅能讀取 overview、sync-status。
+- 07:12 (UTC+7) [Codex] 前端 #12 核准 head 6ead3321ab768b34fef4abf53e1e57dbfefe07a0，合併 de0612c7dbd1ffe15c9a6e27d9c85664bd736396。app.js、profit.js、styles.css、HANDOFF.md。正式 dgtwcsbot-admindashboard 部署 de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3，成功。報表與篩選保留，成本、費率、廣告支出、手動同步與 CSV 由 Shopify 店主操作。無 D1 migration、排程或 SYSTEM_PROMPT 變更。
+- PASS：98 項隔離測試、dry-run、模擬 Chrome 320/390/1440 px。正式五個公開檔案比對通過，根路徑及 App 200，匿名 Dashboard 報表 401、App 成本 403。正式 #181 已確認 Shopify 店主可讀規格成本與同步狀態。CSV 下載於 #177 驗收。正式未寫入測試財務資料、未手動觸發同步、未發送 LINE 測試。
+- 下一步核對後續排程與實際對帳結果。必要時配對回退 Worker #177 b07d19ba-71a2-483d-8832-913591388abe 與 Pages c5722a17-c7dc-46a7-aecb-772ba3b09484。未變更外部訂閱。
+
 ### 2026-12-27 07:09 (UTC+7) [Codex] Shopify 已驗收，唯讀切換待核准
 - 07:02 (UTC+7) [Codex] 店主核准後端 #16 ce544802，合併 10aebed317bb556ddca16d9b73e3dc9bcdacd217（profit/shopify.js、tests/profit-app.test.js、HANDOFF.md）。正式 Worker #176 e23277a2-e8ea-4e61-b756-c330476c61aa，部署 d0549329-1450-4791-aacd-3124c618cd59，100%。修正轉址相容性後 Shopify 線上店主驗證通過。
 - 07:04 (UTC+7) [Codex] 新增正式加密店主對應，四項已齊。dgtwcsbot #177 b07d19ba-71a2-483d-8832-913591388abe，部署 b89dc14c-651c-43aa-a393-c93cefa44255，100%。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 未變，無 migration。
