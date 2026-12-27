@@ -4,6 +4,55 @@
 
 ## 目前進度
 
+### 2026-12-27 07:09 (UTC+7) [Codex] Shopify 已驗收，唯讀切換待核准
+- 07:02 (UTC+7) [Codex] 店主核准後端 #16 ce544802，合併 10aebed317bb556ddca16d9b73e3dc9bcdacd217（profit/shopify.js、tests/profit-app.test.js、HANDOFF.md）。正式 Worker #176 e23277a2-e8ea-4e61-b756-c330476c61aa，部署 d0549329-1450-4791-aacd-3124c618cd59，100%。修正轉址相容性後 Shopify 線上店主驗證通過。
+- 07:04 (UTC+7) [Codex] 新增正式加密店主對應，四項已齊。dgtwcsbot #177 b07d19ba-71a2-483d-8832-913591388abe，部署 b89dc14c-651c-43aa-a393-c93cefa44255，100%。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 未變，無 migration。
+- 07:07 (UTC+7) [Codex] 正式 Shopify 內嵌頁驗收 PASS。規格成本、金流費率、廣告與支出、同步狀態皆可載入。Chrome 下載趨勢 CSV（2029-12-01 至 2029-12-27，2.6 KB）。未在正式環境測試財務寫入或手動同步，未發送 LINE 訊息。隔離測試 98 項、Wrangler dry-run、320/390/1440 px 模擬介面 PASS。
+- 後端 Draft #17 f5b97b9a6076588ec87b8de5e621acb66200231a（profit/api.js、profit/shopify.js、tests/profit-app.test.js、tests/profit.test.js）移除配對提示並限制 Dashboard 只讀。前端 Draft #12 c1a63c9b66ffe1462e65ec2f926009056932f794（app.js、profit.js、styles.css）移除操作，保留報表。兩邊已同步 HANDOFF.md。下一步核對兩個 head，待店主批准後先發布 #17，再部署 #12 並驗證，必要時回到上列 #177 和 Pages。
+
+### 2026-12-27 06:58 (UTC+7) [Codex] Shopify 店主驗證進度與後端 #16
+- 06:52 (UTC+7) [Codex] #15 main 63da64fd，同一提交的 #172 程式、執行環境、綁定皆與 #171 一致。為完成加密設定對齊版本 848ec12c-27dc-41b5-b677-48fb39113831，部署 5c522973-82df-40c5-aa01-edfbeb1a9580。
+- 06:55 (UTC+7) [Codex] 正式環境新增兩項 App 加密設定。#173 版本 9cc99691-248b-480d-8d83-2540299e4140，部署 85de3f03-90b0-4ec1-b6ab-13efa7623ba9，100%。店主對應尚待確認。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，前端 #12 bfde4830 保留草稿，無 D1 異動。
+- 內嵌頁驗證失敗，本機 workerd 重現 redirect 模式不相容。後端 #16 17079e703ca96587328419f612deaacf67cf7026（profit/shopify.js、tests/profit-app.test.js）改手動拒絕轉址，98 項測試及 dry-run 通過。下一步部署修正、完成店主綁定及 CSV 驗收，通過前保留 Dashboard 設定。
+
+### 2026-12-27 06:42 (UTC+7) [Codex] Phase 3.5 入口已發布，待店主本人驗證
+- 06:37 (UTC+7) [Codex] 後端 #15（50a23367）合併 63da64fd75d564b5a7a32e41013d7c2bde149c43，worker.js 僅新增 6 行、profit/ 與測試隨版。正式 dgtwcsbot #170 版本 af7e7f35-4d3d-4b1e-9ff1-43ff7d76994a，部署 7590905d-9b0d-4cee-8e86-c0a19620663c。未變更 SYSTEM_PROMPT。
+- 06:37 (UTC+7) [Codex] 僅將唯一啟用中的個人 owner 對應設為正式加密設定，版本 e9e267f2-bb49-4c8c-913d-d747047e842b，部署 5b6f9c7b-19c5-4e33-9e79-cde18f80e2ae，100%。未修改帳號，無遷移。前端 #12（8d22bea68d3255604de6b651a0100a1ba679d702）仍為草稿，Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 保留原操作。
+- Shopify 已安裝，複製驗證資料時觸發 Shopify Passkey。其餘三項設定尚未提交，入口暫不提供資料。下一步由店主完成本人驗證後，在指定 Worker 正式加密欄位完成 App 設定及已驗證店主對應，驗收內嵌頁與 CSV。通過後才在 feat/profit-dashboard-readonly 完成後端切換並發布前端 #12。
+
+### 2026-12-27 06:35 (UTC+7) [Codex] Phase 3.5 分段啟用 Shopify App
+- 已依授權在指定商店安裝 DGTW Profit Analytics。後端 #15 改為先啟用入口，提交 39a68fccebcbfa224fbf2c8d7b7e365c5b62906a，修改 worker.js、profit/api.js、profit/shopify.js、tests/profit*.test.js。對照 main，worker.js 僅新增 import 與路由，SYSTEM_PROMPT 未變。隔離測試通過 97 項。
+- 前端 #12 2a6bd08846f48c5f113d5b6607307d5e631fb9e2 保持草稿。正式 Worker 版本 b2eb3835-8938-47e0-b490-6e2711d9252d，部署 2f8de734-f301-4a3b-a09b-ae237b914d89。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，無 D1 migration。先前設定寫入因版本不符被拒，未生效。
+- 下一步先合併 #15、完成正式加密設定與店主身分驗收，保留 Dashboard 原操作。驗收後另開後端唯讀 PR，移除初始綁定提示，最後發布 #12。
+
+### 2026-12-27 00:07 (UTC+7) [Codex] 店主授權分段發布，正式版保留原功能
+
+- 已核對啟用中的老闆個人帳號。正式 Worker 仍為 #161，部署 2f8de734-f301-4a3b-a09b-ae237b914d89。Pages 仍為 c5722a17-c7dc-46a7-aecb-772ba3b09484。未執行 D1 遷移。Cloudflare 回報 10215，帳號對應尚未套用。
+- 後端 #15 `0846a00b6dc58c081fb0239f40e427d313d42979` 與前端 #12 `84273403f31f894c3a513a8d4d7b15260b8d3568` 的原有功能分支尚未上線。隔離分段版保留原 Dashboard 操作，新增 App 入口與店主核對，worker.js 僅新增匯入及路由，profit/api.js、profit/shopify.js、tests/profit*.test.js 已於本機驗證。97/97 及無綁定 dry-run 通過。
+- 自動審核暫擋上傳完整 worker.js，分段版尚未提交，SYSTEM_PROMPT 零差異。下一步取得確認並完成分段發布，設定加密欄位，驗收後才關閉舊設定。勿直接部署此版草稿。
+
+### 2026-12-26 23:52 (UTC+7) [Codex] Shopify 安裝完成，尚未切換
+
+- 店主要求安裝並在驗收後才正式切換。已在目標商店建立及安裝 DGTW Profit Analytics，版本 dgtw-profit-analytics-1 (1312879837185) Active。App 路徑 /shopify/profit，Shopify 管理安裝，無額外商品或訂單寫入授權。安裝後商店導覽已顯示 App，內嵌頁暫為舊版 Worker 的 OK，未通過驗收。
+- 後端 #15 `e5e03e18175b44551762bddde9974d93436c7f1c`、前端 #12 `7f66dce48fc074cfa16090d4e91762218a608b41` 仍為草稿，本步只同步兩邊 HANDOFF.md。正式後端 `d6dfcf3bd4507975832604c55cf299f2157ae375` 部署 2f8de734-f301-4a3b-a09b-ae237b914d89，Pages `7d1d26f5083eab1a6c76bad03e0c313e5b65eced` 部署 c5722a17-c7dc-46a7-aecb-772ba3b09484。無新 D1 遷移。
+- 下一步完成老闆個人帳號及 App 環境設定，驗證店主登入和操作後再切換。不得提前移除原有 Dashboard 設定入口。
+
+### 2026-12-26 23:32 (UTC+7) [Codex] Phase 3.5｜Profit Analytics 草稿，請勿自動部署
+
+- [後端 Draft PR #15](https://github.com/OnlyUbermensch/DGTW-LINECSBOT-WORKERS/pull/15) `f602d2cf2626c580837ebb36ea771aa455e2be6a` 更新 worker.js、profit/api.js、profit/shopify.js、profit/shopify-ui.js、profit/SHOPIFY_APP.md、tests/profit.test.js、tests/profit-app.test.js。
+- [前端 Draft PR #12](https://github.com/OnlyUbermensch/dgtwadmindashboard.io/pull/12) `07abe1347009af47d2ff70044713eb32e520c56e` 更新 app.js、profit.js、styles.css。
+- 兩邊 HANDOFF.md 已同步，Passkey 上線交接提交 `7111ffce111b83bc86bd245d89818733a46f0712` 及 `2b36c3f987ea5400a62043414ca905255e18918f`。正式 Worker #161 部署 2f8de734-f301-4a3b-a09b-ae237b914d89，Pages c5722a17-c7dc-46a7-aecb-772ba3b09484，最新套用 0009，已保留 0010、0011。
+- 後端以 Shopify App Bridge 及線上交換確認當前商店老闆，再核對已連結的 D1 個人帳號仍啟用且角色為 owner。成本、費率、廣告與支出、手動同步及 CSV 僅限 App。Dashboard 只讀總覽及同步狀態，含主權杖在內均無法使用設定或寫入路徑。保留每小時排程及成本快照。
+- 前端保留日期、日週月、商品、訂單、金流及行銷歸因查詢，加入排行圖。客服功能不受影響。SYSTEM_PROMPT 沒有異動。
+- 隔離測試 97/97、無綁定 dry-run、320 / 390 / 1440 像素模擬 Dashboard 與 Shopify 嵌入頁操作通過。未測實際安裝、真人帳號交換、實機下載與真實同步。
+- 尚未切換正式環境，無新遷移、商店操作或設定變更。下一步先核准及完成獨立環境安裝、店主對應及驗收，確認設定能接手再核准發布。不可單獨合併，否則原本設定入口會中斷。正式版本與回滾基準見下方 Passkey 發布紀錄。
+
+### 2026-12-26 23:25 (UTC+7) [Codex] 老闆個人帳號 Passkey 正式發布
+
+- 2026-12-26 23:24 (UTC+7) [Codex] 後端 #11 `070b6618a78f5d742870d75485d167240dfa663f` 合併為 `d6dfcf3bd4507975832604c55cf299f2157ae375`，main 建置 ac3f40b7-79f9-40f7-9fce-283ad81b328c 成功，Worker dgtwcsbot 部署 2f8de734-f301-4a3b-a09b-ae237b914d89，版本 #161 b2eb3835-8938-47e0-b490-6e2711d9252d，100% 流量。首頁 200，匿名讀取密鑰清單、案件和 Push 預覽皆 401。
+- 2026-12-26 23:25 (UTC+7) [Codex] 前端 #7 `0f60d725308878fdd335d335cfe3da3e6372b1b4` 合併為 `7d1d26f5083eab1a6c76bad03e0c313e5b65eced`，dgtwcsbot-admindashboard 正式 Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 成功。核對正式 HTML、JS、CSS 與安全標頭。D1 0009 已完成，勿重跑。
+- 下一步由本人使用啟用中的老闆個人帳號，於「個人安全」綁定裝置，確認實機登入。保留密碼與主權杖，不代設帳號。上線前版本及回復順序參閱下方紀錄。此後的 Profit Analytics 草稿不在正式版。
+
 ### 2026-12-26 23:22 (UTC+7) [Codex] 老闆個人帳號 Passkey 發布準備與正式 0009
 
 - 店主指示上線。後端 #11 `0b4139240068c7332fde76cdbfcbe9e81ee15a65` 整合 worker.js、passkeys.js、package.json、package-lock.json、tests/passkeys.test.js 及 migrations/0009_admin_passkeys.sql。前端 #7 `dd296bcca1d593c8332c3679d33fcc93bf38c85b` 整合 app.js、index.html、passkeys.js、styles.css。保留後端 #13、前端 #10 的 LINE Push 與結案交接，兩邊 HANDOFF.md 補齊前次紀錄。
