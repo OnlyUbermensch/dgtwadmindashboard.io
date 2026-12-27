@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-27 21:08 (UTC+7) [Codex] Phase 2C · 後端 Draft #20 `02acbead95f7b87beebec8afb900a75d6bbcb3b0`
+
+店主已確認 MASTER PLAN v2 及 2C、2D、2E 開發，未批准上線。worker.js、support-privacy.js 及 tests/{helpers,dashboard.test,product-kb.test,support-privacy.test}.js 將個人訂單交由會員中心核實，停止未驗證綁定及自動通知。保留人工 Push，圖片引導改用文字或 LINE 人工。原核心提示逐字未改。合成測試 102/102，無綁定 dry-run 通過。下一步拆分服務、前端入口和 2E 驗收。後端 #19 仍暫緩。
+
+僅草稿。未執行正式 migration、改參數、擴權、傳送訊息或部署。正式版本沿用 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949（部署 dba6bf27-cc6c-461a-970f-0371294bced9）、Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。先由店主預覽並明確核准指定版本，禁止自動合併。
+
 ### 2026-12-27 20:51 (UTC+7) [Codex] 電商架構 v2 文件審閱，等待店主確認
 - 既有文件 Draft 後端 #18（MASTER_PLAN.md 79f9fcefa1b17decfdd23c0439a0ca1e181cff7e）、前端 #13（MASTER_PLAN.md bb58a90d14ea51d8996b21c1a98fb641fd918b0f），同步更新兩邊 HANDOFF.md。Shopify 外掛唯讀核對訂閱 App、銷售方案、交易及訂閱關聯欄位。實際樣本與查核限制只記於私有後端。
 - 沿用 Stripe Subscriptions，Dashboard 規劃店主唯讀訂閱入口，行銷採 Shopify 原生。客服本人驗證、財務及訂閱權限隔離優先。舊合約與計費、續扣建單、實際交付、帳戶授權仍待核對。
