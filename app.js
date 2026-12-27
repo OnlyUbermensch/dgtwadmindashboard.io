@@ -424,7 +424,8 @@
       username: String(src.username || src.name || ""),
       display_name: String(src.display_name || src.displayName || src.name || src.username || "管理員"),
       role: String(src.role || (src.is_master || src.isMaster ? "owner" : "admin")),
-      profitOwner: src.role === "owner",
+      profitOwner: src.role === "owner" && src.is_master !== true && src.isMaster !== true &&
+        src.is_active === true && src.active !== false && /^[1-9]\d*$/.test(String(src.id || "")),
       permissions,
       is_active: src.is_active !== false && src.active !== false,
       is_master: src.is_master === true || src.isMaster === true,
@@ -1901,14 +1902,10 @@
     els.accountsView.hidden = next !== "accounts";
     if (next === "profit" && canSeeProfit()) {
       els.profitView.hidden = false;
-      disposeProfit ??= window.createProfitView(els.profitView, (path) => {
-        if (!canSeeProfit()) throw new Error("僅限老闆");
-        if (!path.startsWith("overview?")) throw new Error("僅供檢視報表");
-        return api("/admin/profit/" + path, { method: "GET" });
-      });
+      disposeProfit ??= window.createProfitView(els.profitView);
     } else closeProfit();
     const hints = {
-      profit: "老闆專用・台北時間・新台幣",
+      profit: "店主專區・Shopify 獨立驗證",
       inbox: "管理 LINE 對話與 AI 回覆",
       kb: "填寫授權、期限與發貨映像",
       rules: state.rulesSubView === "persona" && isOwnerUser()
