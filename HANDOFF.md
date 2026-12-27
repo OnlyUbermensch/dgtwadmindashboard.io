@@ -4,6 +4,12 @@
 
 ## 目前進度
 
+### 2026-12-27 20:51 (UTC+7) [Codex] 電商架構 v2 文件審閱，等待店主確認
+- 既有文件 Draft 後端 #18（MASTER_PLAN.md 79f9fcefa1b17decfdd23c0439a0ca1e181cff7e）、前端 #13（MASTER_PLAN.md bb58a90d14ea51d8996b21c1a98fb641fd918b0f），同步更新兩邊 HANDOFF.md。Shopify 外掛唯讀核對訂閱 App、銷售方案、交易及訂閱關聯欄位。實際樣本與查核限制只記於私有後端。
+- 沿用 Stripe Subscriptions，Dashboard 規劃店主唯讀訂閱入口，行銷採 Shopify 原生。客服本人驗證、財務及訂閱權限隔離優先。舊合約與計費、續扣建單、實際交付、帳戶授權仍待核對。
+- 本次只更新文件，未開發、未合併、未調整權限或部署。D1 無新 migration，0012、0013 未執行。正式 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9。Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步先等店主確認架構後再分案開發。#19（9261e251）保留草稿，暫緩原版部署、歷史擴權、正式 Stripe 連線與 Muse 匯入。每次上線前須由店主親自預覽並另准指定版本。
+
 ### 2026-12-27 20:14 (UTC+7) [Codex] 店主 App 匯入核對與歷史權限檢查
 - 後端 Draft #19 程式 806a5b0e5b528fea48688422a2de8e82f6669e68，更新 migrations/0013_profit_import.sql、profit/{api,import,queries,report,shopify-ui,sync}.js、tests/profit{,-app}.test.js。識別讀單 App 與已授權範圍。加入核對碼預檢、預覽、匯入後本機逐欄比對、日分攤及費用試算。金流規則缺生效日，不回填。保留原設定供核對，不變更時區或稅務。前端唯讀不變。交接同步後端 #18、#19 及前端 #13。
 - 105 項隔離測試、GraphQL 2026-04、Wrangler dry-run、三種寬度及本機試匯通過。0012、0013 尚未正式執行，未寫入或部署。正式 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949 部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
