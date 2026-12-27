@@ -4,6 +4,10 @@
 
 ## 目前進度
 
+### 2026-12-27 07:15 (UTC+7) [Codex] 發布後交接草稿
+- 本次只改兩個 HANDOFF.md，後端 #18 f73a6f83f5595100c2437a427b074c17ba82e0a4、前端 #13 9ae63106a43ea38ba0e4e1d0e8b43d13acfbf92a。未另部署、無 migration。正式版本仍是後端 #17 e917c628，Worker #181 部署 dba6bf27-cc6c-461a-970f-0371294bced9，以及前端 #12 de0612c7，Pages 部署 de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 正式 https://dgtwcsbot-admindashboard.pages.dev 可開啟登入頁。此瀏覽器未登入該站，正式登入後報表畫面未實測。既有 GitHub Pages 分頁未變更。下一步使用正式 Pages 網址核對登入後圖表及下一輪同步，再依專案規則合併兩份交接紀錄。
+
 ### 2026-12-27 07:12 (UTC+7) [Codex] Phase 3.5 正式切換完成
 - 07:11 (UTC+7) [Codex] 後端 #17 核准 head 3bbe9ff2603c795c77726db8d6187751f70adf26，合併 e917c628a4f3570167288a9c440f1ae2cc1effb6。profit/api.js、profit/shopify.js、tests/profit-app.test.js、tests/profit.test.js、HANDOFF.md。dgtwcsbot #181 版本 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9，100%，四項加密設定保留。移除配對提示，Dashboard 老闆僅能讀取 overview、sync-status。
 - 07:12 (UTC+7) [Codex] 前端 #12 核准 head 6ead3321ab768b34fef4abf53e1e57dbfefe07a0，合併 de0612c7dbd1ffe15c9a6e27d9c85664bd736396。app.js、profit.js、styles.css、HANDOFF.md。正式 dgtwcsbot-admindashboard 部署 de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3，成功。報表與篩選保留，成本、費率、廣告支出、手動同步與 CSV 由 Shopify 店主操作。無 D1 migration、排程或 SYSTEM_PROMPT 變更。
