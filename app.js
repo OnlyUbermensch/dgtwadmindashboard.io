@@ -324,16 +324,19 @@
     if (!raw) return "";
     try {
       const url = new URL(String(raw).trim());
-      if (url.protocol !== "http:" && url.protocol !== "https:") return "";
-      const path = url.pathname === "/" ? "" : url.pathname.replace(/\/$/, "");
-      return `${url.origin}${path}`;
+      if (url.href !== url.origin + "/" || url.username || url.password) return "";
+      if (url.origin === defaultApiBase()) return url.origin;
+      const loopback = host => ["localhost", "127.0.0.1", "[::1]"].includes(host);
+      if (loopback(location.hostname) && loopback(url.hostname) &&
+          ["http:", "https:"].includes(url.protocol)) return url.origin;
+      return "";
     } catch {
       return "";
     }
   }
 
   function defaultApiBase() {
-    if (location.hostname === PROD_HOST) return PROD_API;
+    if (location.origin === "https://" + PROD_HOST) return PROD_API;
     if (location.hostname === PREVIEW_HOST) return STAGING_API;
     return STAGING_API;
   }
@@ -347,6 +350,7 @@
     }
     const fromSession = sanitizeApiBase(sessionStorage.getItem(API_OVERRIDE_KEY) || "");
     if (fromSession) return fromSession;
+    sessionStorage.removeItem(API_OVERRIDE_KEY);
     return defaultApiBase();
   }
 
@@ -462,7 +466,9 @@
       response = await fetch(`${state.apiBase}${path}`, {
         method: options.method || "GET",
         signal: options.signal,
-        redirect: options.redirect,
+        redirect: "error",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
       });
@@ -3243,9 +3249,10 @@
     els.apiBaseApply.addEventListener("click", () => {
       const next = sanitizeApiBase(els.apiBaseInput.value);
       if (!next) {
-        setLoginError("請輸入有效的 http(s) API 位址。");
+        setLoginError("這個位址不屬於目前環境，請使用此站的客服服務。");
         return;
       }
+      if (next !== state.apiBase) clearSession();
       state.apiBase = next;
       refreshPasskeys();
       sessionStorage.setItem(API_OVERRIDE_KEY, next);
@@ -3417,7 +3424,7 @@
     els.updatedByInput.placeholder = "管理員";
 
     const sessionApi = sessionStorage.getItem(SESSION_API);
-    if (sessionApi && sessionApi !== state.apiBase) clearSession();
+    if (sessionApi !== state.apiBase) clearSession();
     const saved = sessionStorage.getItem(SESSION_KEY);
     if (saved) {
       state.token = saved;
