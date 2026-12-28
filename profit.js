@@ -11,13 +11,18 @@ window.createProfitView = function createProfitView(root) {
   };
   add(area, "small", "店主專區");
   add(area, "h2", "數據與毛利分析");
-  add(area, "p", "在新分頁使用 Shopify 帳號繼續。客服登入資料不會傳給其他服務。");
+  const production = location.origin === "https://dgtwcsbot-admindashboard.pages.dev";
+  add(area, "p", production ? "在新分頁使用 Shopify 帳號繼續。客服登入資料不會傳給其他服務。" : "預覽模式只展示功能，不會開啟正式商店。");
   const cards = add(area, "div", "");
   function card(label, heading, description, action, target) {
     const panel = add(cards, "article", "");
     add(panel, "small", label);
     add(panel, "h3", heading);
     add(panel, "p", description);
+    if (!production) {
+      add(panel, "small", action + "（預覽停用）");
+      return;
+    }
     const link = add(panel, "a", action + "　↗");
     link.href = target;
     link.target = "_blank";
