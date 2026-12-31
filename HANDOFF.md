@@ -4,6 +4,9 @@
 
 ## 目前進度
 
+### 2026-12-31 16:40 (UTC+7) [Codex] 前端相容性紀錄
+- 本次只有交接文件更新，前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 無變更，未部署 Pages，無新增前端部署 ID。文件草稿 #13。後續由店主確認 LINE 對話體驗。授權維護者請依相同時間戳查閱私有後端交接紀錄。
+
 ### 2026-12-27 21:20 (UTC+7) [Codex] Phase 2D、2E · 後端 Draft #21（基於 #20）與前端 Draft #14
 
 - 後端 #20 `02acbead95f7b87beebec8afb900a75d6bbcb3b0`；#21 `719dfc7fa00bc7645306d53b3bfaf625b81c882c` → `49bbe753f3c6ea7f701b7bf7fde1c722720a9c73`。worker.js、support-privacy.js、profit/{worker,api,shopify,shopify-ui,report-ui,sync}.js、profit/SHOPIFY_APP.md、profit/schema/0001_identity.sql（僅獨立空庫設計）、subscriptions/worker.js、security/preflight.mjs 及 tests/ 內的 cases、dashboard、helpers、isolation、product-kb、profit-app、profit、support-privacy 測試。分離三個服務，訂閱僅未連線狀態。調整空趨勢顯示。#20 為中間版本，請勿單獨上線。
