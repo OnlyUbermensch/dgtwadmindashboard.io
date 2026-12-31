@@ -4,6 +4,10 @@
 
 ## 目前進度
 
+### 2027-01-01 00:44 (UTC+7) [Codex] 原生行銷遷移準備與開發撤權
+- 文件 Draft #13 的 MASTER_PLAN.md 提交 4b639831c7c83f4813f64a8de4691274b4489cfa，本次同步 HANDOFF.md。第 8.1 節補充店主本機資料界線及撤權驗收，優先處理 Avada。後端工具與驗收細節見同時間私有交接。前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 未變。
+- Dashboard 維持唯讀。未遷移實際名單，未寫入商店、寄送、退訂或變更正式設定，無 D1 migration 或新 Worker／Pages 部署 ID。下一步待店主預覽，核清名單、觸發條件與排除後再另案申請切換。
+
 ### 2027-01-01 00:19 (UTC+7) [Codex] MASTER PLAN v2.1 · 功能逆向工程與 MVP
 - 店主指定依已授權的功能與輸出獨立實作最小可用流程，親自預覽及批准後分階段上線。先確保隔離、資料正確、防止重複執行及可回退，後續依使用回報補測、修復及優化。P0 含 Profitario、Subi、Avada，P1 為 EDP 替代，P2 為看板整合及客服改善。Avada 已列入架構圖與四條原生行銷流程驗收。
 - 2026-12-31 23:00 (UTC+7) [Codex] 前端文件草稿 #13 的 MASTER_PLAN.md 提交 1a4572476b923faac3aa40322a4e496a6f4ffd38，同步 HANDOFF.md。前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 不變。無程式、商店設定、D1 migration、Pages 或 Worker 部署變更，無新部署 ID。後端紀錄由授權維護者依同時間查閱私有交接。
