@@ -4,6 +4,75 @@
 
 ## 目前進度
 
+### 2027-01-02 10:42 (UTC+7) [Codex] 行銷移轉資料核對交接
+- 文件 Draft #13 僅更新 HANDOFF.md，前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 不變。私有工具提交、合成測試及下一步由授權維護者查閱同時間後端交接。不將資料或實際統計寫入公開前端。
+- 本機核對不授權寄送。等待確認資料範圍、同意及禁寄狀態。既有正式服務維持不變，無 D1 migration、正式設定、名單寫入、寄送、退訂或新 Worker／Pages 部署 ID。
+
+### 2027-01-01 04:19 (UTC+7) [Codex] 店主指定 Judge.me 為唯一購後邀評系統
+- Shopify 原生行銷只移轉歡迎信、瀏覽放棄及購物車提醒，共三條五封。原生 P1 草稿保留停用，不列入移轉或啟用清單。這是分工決策，尚未正式切換。
+- 文件 Draft #13 MASTER_PLAN.md f0111f67a367076ed97f1decbb4c03cdc53abe9b 及本次 HANDOFF.md。前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 不變，未變更商店、寄送、退訂、執行 D1 migration 或部署，無新部署 ID。相關工具與測試見同時間私有交接。下一步核實單一寄送方、待寄及重複排除，待店主確認後另案切換。
+
+### 2027-01-01 00:44 (UTC+7) [Codex] 原生行銷遷移準備與開發撤權
+- 文件 Draft #13 的 MASTER_PLAN.md 提交 4b639831c7c83f4813f64a8de4691274b4489cfa，本次同步 HANDOFF.md。第 8.1 節補充店主本機資料界線及撤權驗收，優先處理 Avada。後端工具與驗收細節見同時間私有交接。前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 未變。
+- Dashboard 維持唯讀。未遷移實際名單，未寫入商店、寄送、退訂或變更正式設定，無 D1 migration 或新 Worker／Pages 部署 ID。下一步待店主預覽，核清名單、觸發條件與排除後再另案申請切換。
+
+### 2027-01-01 00:19 (UTC+7) [Codex] MASTER PLAN v2.1 · 功能逆向工程與 MVP
+- 店主指定依已授權的功能與輸出獨立實作最小可用流程，親自預覽及批准後分階段上線。先確保隔離、資料正確、防止重複執行及可回退，後續依使用回報補測、修復及優化。P0 含 Profitario、Subi、Avada，P1 為 EDP 替代，P2 為看板整合及客服改善。Avada 已列入架構圖與四條原生行銷流程驗收。
+- 2026-12-31 23:00 (UTC+7) [Codex] 前端文件草稿 #13 的 MASTER_PLAN.md 提交 1a4572476b923faac3aa40322a4e496a6f4ffd38，同步 HANDOFF.md。前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 不變。無程式、商店設定、D1 migration、Pages 或 Worker 部署變更，無新部署 ID。後端紀錄由授權維護者依同時間查閱私有交接。
+- 下一步先驗證財務報表的資料涵蓋及唯讀權限，再核對訂閱與行銷活動績效入口。沿用停用草稿，未確認同意及禁寄狀態不寄送。上線、切換與退訂分開批准。
+
+### 2026-12-31 21:21 (UTC+7) [Codex] Dashboard 相容性與預覽交接
+- 文件草稿 #13。前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 不變，維持唯讀。未執行資料庫變更或 Pages 部署，無新部署 ID。相關預覽待店主確認。授權維護者請依同一時間查閱私有後端交接，核對後續整合版本。
+
+### 2026-12-31 16:40 (UTC+7) [Codex] 前端相容性紀錄
+- 本次只有交接文件更新，前端 main de0612c7dbd1ffe15c9a6e27d9c85664bd736396 無變更，未部署 Pages，無新增前端部署 ID。文件草稿 #13。後續由店主確認 LINE 對話體驗。授權維護者請依相同時間戳查閱私有後端交接紀錄。
+
+### 2026-12-27 21:20 (UTC+7) [Codex] Phase 2D、2E · 後端 Draft #21（基於 #20）與前端 Draft #14
+
+- 後端 #20 `02acbead95f7b87beebec8afb900a75d6bbcb3b0`；#21 `719dfc7fa00bc7645306d53b3bfaf625b81c882c` → `49bbe753f3c6ea7f701b7bf7fde1c722720a9c73`。worker.js、support-privacy.js、profit/{worker,api,shopify,shopify-ui,report-ui,sync}.js、profit/SHOPIFY_APP.md、profit/schema/0001_identity.sql（僅獨立空庫設計）、subscriptions/worker.js、security/preflight.mjs 及 tests/ 內的 cases、dashboard、helpers、isolation、product-kb、profit-app、profit、support-privacy 測試。分離三個服務，訂閱僅未連線狀態。調整空趨勢顯示。#20 為中間版本，請勿單獨上線。
+- 前端 #14 `40c54745844ffbaf12285335b3918c036585dae2`，app.js、profit.js、styles.css。個人店主從 Dashboard 另開 Shopify 唯讀報表和既有訂閱 App。採獨立財務驗證，客服登入只用於客服。
+- 本機合成測試 #20 102/102，#21 111/111，語法與三個入口無綁定打包通過。離線 Chrome 寬度 320、390、768、1440，模擬分頁、拒絕、撤權及空報表通過。核心提示未改。正式資料、登入及權限未試跑。
+- 下一步為店主親自預覽，核准隔離切換及財務權限規範例外後再做實際資源與授權盤點、分庫及逐筆對帳、獨立測試環境驗收、舊版撤權、額度與回復演練。新版本不相容舊共用設定，禁止原地直接部署。#19 與資料匯入仍暫緩。
+
+僅草稿。未執行正式 migration、改參數、擴權、傳送訊息或部署。正式版本沿用 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949（部署 dba6bf27-cc6c-461a-970f-0371294bced9）、Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。先由店主預覽並明確核准指定版本，禁止自動合併。
+
+### 2026-12-27 21:08 (UTC+7) [Codex] Phase 2C · 後端 Draft #20 `02acbead95f7b87beebec8afb900a75d6bbcb3b0`
+
+店主已確認 MASTER PLAN v2 及 2C、2D、2E 開發，未批准上線。worker.js、support-privacy.js 及 tests/{helpers,dashboard.test,product-kb.test,support-privacy.test}.js 將個人訂單交由會員中心核實，停止未驗證綁定及自動通知。保留人工 Push，圖片引導改用文字或 LINE 人工。原核心提示逐字未改。合成測試 102/102，無綁定 dry-run 通過。下一步拆分服務、前端入口和 2E 驗收。後端 #19 仍暫緩。
+
+僅草稿。未執行正式 migration、改參數、擴權、傳送訊息或部署。正式版本沿用 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949（部署 dba6bf27-cc6c-461a-970f-0371294bced9）、Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。先由店主預覽並明確核准指定版本，禁止自動合併。
+
+### 2026-12-27 20:51 (UTC+7) [Codex] 電商架構 v2 文件審閱，等待店主確認
+- 既有文件 Draft 後端 #18（MASTER_PLAN.md 79f9fcefa1b17decfdd23c0439a0ca1e181cff7e）、前端 #13（MASTER_PLAN.md bb58a90d14ea51d8996b21c1a98fb641fd918b0f），同步更新兩邊 HANDOFF.md。Shopify 外掛唯讀核對訂閱 App、銷售方案、交易及訂閱關聯欄位。實際樣本與查核限制只記於私有後端。
+- 沿用 Stripe Subscriptions，Dashboard 規劃店主唯讀訂閱入口，行銷採 Shopify 原生。客服本人驗證、財務及訂閱權限隔離優先。舊合約與計費、續扣建單、實際交付、帳戶授權仍待核對。
+- 本次只更新文件，未開發、未合併、未調整權限或部署。D1 無新 migration，0012、0013 未執行。正式 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9。Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步先等店主確認架構後再分案開發。#19（9261e251）保留草稿，暫緩原版部署、歷史擴權、正式 Stripe 連線與 Muse 匯入。每次上線前須由店主親自預覽並另准指定版本。
+
+### 2026-12-27 20:14 (UTC+7) [Codex] 店主 App 匯入核對與歷史權限檢查
+- 後端 Draft #19 程式 806a5b0e5b528fea48688422a2de8e82f6669e68，更新 migrations/0013_profit_import.sql、profit/{api,import,queries,report,shopify-ui,sync}.js、tests/profit{,-app}.test.js。識別讀單 App 與已授權範圍。加入核對碼預檢、預覽、匯入後本機逐欄比對、日分攤及費用試算。金流規則缺生效日，不回填。保留原設定供核對，不變更時區或稅務。前端唯讀不變。交接同步後端 #18、#19 及前端 #13。
+- 105 項隔離測試、GraphQL 2026-04、Wrangler dry-run、三種寬度及本機試匯通過。0012、0013 尚未正式執行，未寫入或部署。正式 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949 部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步等店主本人預覽與明確核准。核對讀單 App 的 read_orders 及 read_all_orders、正式 Stripe 唯讀驗收和兩邊日期口徑。經獨立核准後才可登記本機檔案核對碼及交接 DGTW Muse 執行一次性匯入。不得重做取數、改動原檔、公開原始明細或憑證。
+
+### 2026-12-27 20:04 (UTC+7) [Codex] 歷史訂單與本機試匯預覽
+- 後端 Draft #19 程式 207ce6a12b84adb45b6005546f1b882db9785d1d，前版 636a254dd587d3d350c748db95f1853c062e76bb。profit/{api,common,import,shopify-ui,sync}.js、tests/profit{,-app}.test.js 與 migrations/0013_profit_import.sql 增加店主限定一次性檔案核對、原始支出與金流保留及自始成本補缺。歷史補抓與增量游標分離。前端 Dashboard 維持唯讀，後端 #18 與前端 #13 同步 HANDOFF.md。
+- 本機測試 102 項通過，隔離試匯及手機、桌面驗證完成。0012、0013 未套用，未匯入正式資料，未連接正式 Stripe。無新正式部署。Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949 部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步等店主親自預覽並明確核准才合併或部署。確認訂單串接歷史讀取權限、Stripe 唯讀連線與實際對帳。資料遷移等店主另行指示交給 DGTW Muse，支出週期與通道費率尚未自動計入損益，其他設定另待核對。禁止將原始檔或憑證加入 Git。
+
+### 2026-12-27 17:33 (UTC+7) [Codex] 只限預覽，所有新版均須店主本人預覽及核准才可部署
+- 後端 Draft #19 636a254dd587d3d350c748db95f1853c062e76bb，以 #17 e917c628 為基線。修改 worker.js 排程一個參數、profit/{api,queries,shopify-ui,shopify,stripe,sync}.js、tests/profit*.test.js，新增 migrations/0012_profit_history_stripe.sql 草稿。SYSTEM_PROMPT 未變。前端維持 #12 de0612c7 唯讀。兩邊交接記於 #18、#13 與後端 #19。
+- 首次只取 60 天，之後僅追蹤異動。草稿新增店主指定起訖日、分頁續傳、獨立進度、跨年與重試、Stripe 唯讀核對。測試 101 項、2026-04 GraphQL schema、dry-run、三個畫面尺寸通過。正式訂單權限、Stripe 及財務數據未改。未執行 0012 或正式部署。仍為 Worker #181 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9，Pages de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 下一步以 DGTW Muse 逐筆核對 Profitario，缺少期間、對應或條件不臆填。勿將真實資料寫入 Git。核實歷史授權與限制金鑰前不得宣稱實際串接，未經預覽核准不部署。
+
+### 2026-12-27 07:15 (UTC+7) [Codex] 發布後交接草稿
+- 本次只改兩個 HANDOFF.md，後端 #18 f73a6f83f5595100c2437a427b074c17ba82e0a4、前端 #13 9ae63106a43ea38ba0e4e1d0e8b43d13acfbf92a。未另部署、無 migration。正式版本仍是後端 #17 e917c628，Worker #181 部署 dba6bf27-cc6c-461a-970f-0371294bced9，以及前端 #12 de0612c7，Pages 部署 de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3。
+- 正式 https://dgtwcsbot-admindashboard.pages.dev 可開啟登入頁。此瀏覽器未登入該站，正式登入後報表畫面未實測。既有 GitHub Pages 分頁未變更。下一步使用正式 Pages 網址核對登入後圖表及下一輪同步，再依專案規則合併兩份交接紀錄。
+
+### 2026-12-27 07:12 (UTC+7) [Codex] Phase 3.5 正式切換完成
+- 07:11 (UTC+7) [Codex] 後端 #17 核准 head 3bbe9ff2603c795c77726db8d6187751f70adf26，合併 e917c628a4f3570167288a9c440f1ae2cc1effb6。profit/api.js、profit/shopify.js、tests/profit-app.test.js、tests/profit.test.js、HANDOFF.md。dgtwcsbot #181 版本 ffc353d7-bc06-4818-9ddf-df785be21949，部署 dba6bf27-cc6c-461a-970f-0371294bced9，100%，四項加密設定保留。移除配對提示，Dashboard 老闆僅能讀取 overview、sync-status。
+- 07:12 (UTC+7) [Codex] 前端 #12 核准 head 6ead3321ab768b34fef4abf53e1e57dbfefe07a0，合併 de0612c7dbd1ffe15c9a6e27d9c85664bd736396。app.js、profit.js、styles.css、HANDOFF.md。正式 dgtwcsbot-admindashboard 部署 de4d8e7a-0fe5-4dfa-afeb-cef76e5f4bd3，成功。報表與篩選保留，成本、費率、廣告支出、手動同步與 CSV 由 Shopify 店主操作。無 D1 migration、排程或 SYSTEM_PROMPT 變更。
+- PASS：98 項隔離測試、dry-run、模擬 Chrome 320/390/1440 px。正式五個公開檔案比對通過，根路徑及 App 200，匿名 Dashboard 報表 401、App 成本 403。正式 #181 已確認 Shopify 店主可讀規格成本與同步狀態。CSV 下載於 #177 驗收。正式未寫入測試財務資料、未手動觸發同步、未發送 LINE 測試。
+- 下一步核對後續排程與實際對帳結果。必要時配對回退 Worker #177 b07d19ba-71a2-483d-8832-913591388abe 與 Pages c5722a17-c7dc-46a7-aecb-772ba3b09484。未變更外部訂閱。
+
 ### 2026-12-27 07:09 (UTC+7) [Codex] Shopify 已驗收，唯讀切換待核准
 - 07:02 (UTC+7) [Codex] 店主核准後端 #16 ce544802，合併 10aebed317bb556ddca16d9b73e3dc9bcdacd217（profit/shopify.js、tests/profit-app.test.js、HANDOFF.md）。正式 Worker #176 e23277a2-e8ea-4e61-b756-c330476c61aa，部署 d0549329-1450-4791-aacd-3124c618cd59，100%。修正轉址相容性後 Shopify 線上店主驗證通過。
 - 07:04 (UTC+7) [Codex] 新增正式加密店主對應，四項已齊。dgtwcsbot #177 b07d19ba-71a2-483d-8832-913591388abe，部署 b89dc14c-651c-43aa-a393-c93cefa44255，100%。Pages c5722a17-c7dc-46a7-aecb-772ba3b09484 未變，無 migration。
